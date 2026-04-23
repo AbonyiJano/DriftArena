@@ -1,0 +1,17 @@
+{
+  "name": "drift-arena",
+  "version": "1.0.0",
+  "description": "Online multiplayer grid mind-game. One action per round, items change everything.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  }
+}
