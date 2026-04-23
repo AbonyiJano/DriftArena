@@ -1,1352 +1,2143 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Drift Arena</title>
-<style>
-  :root {
-    --bg0: #0a0d14;
-    --bg1: #131826;
-    --tile: #1b2236;
-    --tile2: #222a42;
-    --edge: #2e3a5c;
-    --ink: #e9eefb;
-    --muted: #8793b3;
-    --accent: #4c72ff;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background:
-      radial-gradient(1200px 800px at 20% 10%, #1a2140 0%, transparent 60%),
-      radial-gradient(900px 700px at 85% 90%, #1a0f2a 0%, transparent 60%),
-      linear-gradient(180deg, var(--bg0), var(--bg1));
-    color: var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
-    min-height: 100vh;
-  }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Drift Arena</title>
+  <style>
+    :root {
+      --bg0: #0a0d14;
+      --bg1: #131826;
+      --tile: #1b2236;
+      --tile2: #222a42;
+      --edge: #2e3a5c;
+      --ink: #e9eefb;
+      --muted: #8793b3;
+      --accent: #4c72ff;
+    }
 
-  h1 {
-    margin: 0;
-    font-size: 34px;
-    letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #ff4d6d, #b5ff5b, #4cc9f0, #c77dff);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  h2 { margin: 0 0 8px; font-size: 18px; }
-  .muted { color: var(--muted); font-size: 14px; }
+    * {
+      box-sizing: border-box;
+    }
 
-  header {
-    display: flex; align-items: baseline; justify-content: space-between;
-    gap: 16px; margin-bottom: 18px;
-  }
-  .sub { color: var(--muted); font-size: 14px; }
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(1200px 800px at 20% 10%, #1a2140 0%, transparent 60%),
+        radial-gradient(900px 700px at 85% 90%, #1a0f2a 0%, transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+    }
 
-  button, input, select {
-    font: inherit; color: var(--ink);
-  }
-  button {
-    appearance: none;
-    border: 1px solid var(--edge);
-    background: #131a2e;
-    font-size: 14px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: transform 0.05s, background 0.15s, border-color 0.15s;
-  }
-  button:hover:not(:disabled) { background: #1a2240; border-color: #3d4d7a; }
-  button:active:not(:disabled) { transform: translateY(1px); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.primary { background: linear-gradient(180deg, #2a5cff, #1f45cc); border-color: #4c72ff; }
-  button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #3a6cff, #2a55e0); }
-  button.danger { background: linear-gradient(180deg, #ff4d6d, #c93050); border-color: #ff6d86; }
-  button.ghost { background: transparent; }
-  button.full { width: 100%; }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+    }
 
-  input[type="text"] {
-    background: #0e1322; border: 1px solid var(--edge); border-radius: 10px;
-    padding: 10px 12px; outline: none; width: 100%;
-    transition: border-color 0.15s;
-  }
-  input[type="text"]:focus { border-color: var(--accent); }
-  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ff4d6d, #b5ff5b, #4cc9f0, #c77dff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
 
-  .card {
-    background: linear-gradient(180deg, #121828, #0c1220);
-    border: 1px solid var(--edge);
-    border-radius: 18px;
-    padding: 20px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-  }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
 
-  .screen { display: none; }
-  .screen.active { display: block; }
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+    }
 
-  /* Home */
-  .home-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px;
-  }
-  @media (max-width: 700px) { .home-grid { grid-template-columns: 1fr; } }
-  .home-card h2 { margin-bottom: 8px; }
-  .home-card p { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.5; }
-  .field { margin-bottom: 10px; }
-  .row { display: flex; gap: 8px; }
-  .row > * { flex: 1; }
-  .codebox {
-    letter-spacing: 4px; text-transform: uppercase; font-family: ui-monospace, Menlo, monospace;
-    font-size: 18px;
-  }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
 
-  /* Lobby */
-  .lobby-code {
-    font-size: 40px; letter-spacing: 12px; font-family: ui-monospace, Menlo, monospace;
-    background: #0e1322; padding: 14px; border-radius: 12px; border: 1px solid var(--edge);
-    text-align: center; margin: 10px 0 16px;
-    color: #ffffff;
-  }
-  .lobby-players {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
-  }
-  @media (max-width: 500px) { .lobby-players { grid-template-columns: 1fr; } }
-  .lobby-player {
-    display: flex; align-items: center; gap: 10px;
-    background: #0e1322; border: 1px solid var(--edge); padding: 10px 12px; border-radius: 10px;
-    font-size: 14px;
-  }
-  .lobby-player .dot {
-    width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 12px currentColor;
-  }
-  .lobby-player.host::after { content: "HOST"; margin-left: auto; font-size: 10px; color: var(--muted); letter-spacing: 1px; }
-  .lobby-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sub {
+      color: var(--muted);
+      font-size: 14px;
+    }
 
-  /* Game */
-  .game-grid {
-    display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start;
-  }
-  @media (max-width: 960px) { .game-grid { grid-template-columns: 1fr; } }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: var(--ink);
+    }
 
-  .board-card {
-    background: linear-gradient(180deg, #101626, #0b111e);
-    border: 1px solid var(--edge);
-    border-radius: 18px;
-    padding: 14px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
-  }
-  canvas { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: manipulation; }
+    button {
+      appearance: none;
+      border: 1px solid var(--edge);
+      background: #131a2e;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.05s, background 0.15s, border-color 0.15s;
+    }
 
-  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--edge); }
-  .swatch.move { background: rgba(76,201,240,0.35); border-color: #4cc9f0; }
-  .swatch.attack { background: rgba(255,77,109,0.35); border-color: #ff4d6d; }
-  .swatch.item { background: rgba(199,125,255,0.35); border-color: #c77dff; }
+    button:hover:not(:disabled) {
+      background: #1a2240;
+      border-color: #3d4d7a;
+    }
 
-  .player-chips { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-  .chip {
-    display: flex; align-items: center; gap: 10px;
-    background: #0e1322; border: 1px solid var(--edge); padding: 8px 10px; border-radius: 10px;
-    font-size: 13px;
-  }
-  .chip .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
-  .chip.dead { opacity: 0.35; text-decoration: line-through; }
-  .chip .status { margin-left: auto; font-size: 11px; color: var(--muted); }
-  .chip.self .name::after { content: " (you)"; color: var(--muted); font-size: 11px; }
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
 
-  .item-bar {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px;
-  }
-  .item {
-    position: relative;
-    background: #0e1322; border: 1px solid var(--edge); border-radius: 10px;
-    padding: 10px 6px; font-size: 11px; text-align: center; cursor: pointer;
-    transition: transform 0.05s, background 0.15s, border-color 0.15s;
-  }
-  .item:hover:not(.disabled) { background: #1a2240; border-color: #3d4d7a; }
-  .item.selected { background: rgba(199,125,255,0.18); border-color: #c77dff; box-shadow: 0 0 0 2px rgba(199,125,255,0.25); }
-  .item.disabled { opacity: 0.35; cursor: not-allowed; }
-  .item .icon { font-size: 20px; display: block; margin-bottom: 2px; }
-  .item .count {
-    position: absolute; top: 4px; right: 5px;
-    background: #1a2240; border-radius: 999px; padding: 1px 6px; font-size: 10px;
-  }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
 
-  .basic-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
-  .basic {
-    padding: 10px; border-radius: 10px; border: 1px solid var(--edge); background: #0e1322;
-    text-align: center; font-size: 13px; cursor: pointer;
-  }
-  .basic.move.selected { background: rgba(76,201,240,0.18); border-color: #4cc9f0; box-shadow: 0 0 0 2px rgba(76,201,240,0.25); }
-  .basic.attack.selected { background: rgba(255,77,109,0.18); border-color: #ff4d6d; box-shadow: 0 0 0 2px rgba(255,77,109,0.25); }
-  .basic:hover:not(.disabled) { background: #1a2240; }
-  .basic.disabled { opacity: 0.35; cursor: not-allowed; }
+    button.primary {
+      background: linear-gradient(180deg, #2a5cff, #1f45cc);
+      border-color: #4c72ff;
+    }
 
-  .hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.5; }
-  .locked-banner {
-    background: rgba(76,201,240,0.12); border: 1px solid rgba(76,201,240,0.4);
-    padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px;
-    text-align: center;
-  }
-  .toast {
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: #1b2240; border: 1px solid var(--edge); border-radius: 10px;
-    padding: 10px 16px; font-size: 13px; opacity: 0; pointer-events: none;
-    transition: opacity 0.2s;
-    z-index: 100;
-  }
-  .toast.show { opacity: 1; }
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #3a6cff, #2a55e0);
+    }
 
-  .overlay {
-    position: fixed; inset: 0; background: rgba(6,9,18,0.82); backdrop-filter: blur(6px);
-    display: grid; place-items: center; z-index: 50;
-    opacity: 0; pointer-events: none; transition: opacity 0.18s;
-  }
-  .overlay.show { opacity: 1; pointer-events: auto; }
-  .overlay .card { max-width: 420px; width: calc(100% - 40px); text-align: center; }
+    button.danger {
+      background: linear-gradient(180deg, #ff4d6d, #c93050);
+      border-color: #ff6d86;
+    }
 
-  .tag {
-    display: inline-block; padding: 2px 8px; border-radius: 999px;
-    font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase;
-    background: #1a2240; color: #a7b3d6; border: 1px solid var(--edge);
-  }
+    button.ghost {
+      background: transparent;
+    }
 
-  .status-dot {
-    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-    background: #3bd671; margin-right: 6px; vertical-align: middle;
-    box-shadow: 0 0 8px #3bd671;
-  }
-  .status-dot.off { background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
-</style>
+    button.full {
+      width: 100%;
+    }
+
+    input[type="text"] {
+      background: #0e1322;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #121828, #0c1220);
+      border: 1px solid var(--edge);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* Home */
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .home-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .home-card h2 {
+      margin-bottom: 8px;
+    }
+
+    .home-card p {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row>* {
+      flex: 1;
+    }
+
+    .codebox {
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 18px;
+    }
+
+    /* Lobby */
+    .lobby-code {
+      font-size: 40px;
+      letter-spacing: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+      background: #0e1322;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--edge);
+      text-align: center;
+      margin: 10px 0 16px;
+      color: #ffffff;
+    }
+
+    .lobby-players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 500px) {
+      .lobby-players {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lobby-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0e1322;
+      border: 1px solid var(--edge);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .lobby-player .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .lobby-player.host::after {
+      content: "HOST";
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .lobby-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Game */
+    .game-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-card {
+      background: linear-gradient(180deg, #101626, #0b111e);
+      border: 1px solid var(--edge);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      touch-action: manipulation;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid var(--edge);
+    }
+
+    .swatch.move {
+      background: rgba(76, 201, 240, 0.35);
+      border-color: #4cc9f0;
+    }
+
+    .swatch.attack {
+      background: rgba(255, 77, 109, 0.35);
+      border-color: #ff4d6d;
+    }
+
+    .swatch.item {
+      background: rgba(199, 125, 255, 0.35);
+      border-color: #c77dff;
+    }
+
+    .player-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0e1322;
+      border: 1px solid var(--edge);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .chip .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .chip.dead {
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+
+    .chip .status {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip.self .name::after {
+      content: " (you)";
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .item-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .item {
+      position: relative;
+      background: #0e1322;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.05s, background 0.15s, border-color 0.15s;
+    }
+
+    .item:hover:not(.disabled) {
+      background: #1a2240;
+      border-color: #3d4d7a;
+    }
+
+    .item.selected {
+      background: rgba(199, 125, 255, 0.18);
+      border-color: #c77dff;
+      box-shadow: 0 0 0 2px rgba(199, 125, 255, 0.25);
+    }
+
+    .item.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .item .icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .item .count {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      background: #1a2240;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10px;
+    }
+
+    .basic-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .basic {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--edge);
+      background: #0e1322;
+      text-align: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .basic.move.selected {
+      background: rgba(76, 201, 240, 0.18);
+      border-color: #4cc9f0;
+      box-shadow: 0 0 0 2px rgba(76, 201, 240, 0.25);
+    }
+
+    .basic.attack.selected {
+      background: rgba(255, 77, 109, 0.18);
+      border-color: #ff4d6d;
+      box-shadow: 0 0 0 2px rgba(255, 77, 109, 0.25);
+    }
+
+    .basic:hover:not(.disabled) {
+      background: #1a2240;
+    }
+
+    .basic.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+
+    .locked-banner {
+      background: rgba(76, 201, 240, 0.12);
+      border: 1px solid rgba(76, 201, 240, 0.4);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1b2240;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 18, 0.82);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay .card {
+      max-width: 420px;
+      width: calc(100% - 40px);
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: #1a2240;
+      color: #a7b3d6;
+      border: 1px solid var(--edge);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3bd671;
+      margin-right: 6px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px #3bd671;
+    }
+
+    .status-dot.off {
+      background: #ff4d6d;
+      box-shadow: 0 0 8px #ff4d6d;
+    }
+
+    /* Lobby item draft */
+    .draft-section {
+      margin-top: 18px;
+    }
+
+    .draft-section h2 {
+      margin-bottom: 4px;
+    }
+
+    .draft-budget {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .draft-budget b {
+      color: var(--ink);
+    }
+
+    .draft-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .draft-item {
+      background: #0e1322;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+
+    .draft-item:hover {
+      background: #1a2240;
+      border-color: #3d4d7a;
+    }
+
+    .draft-item.selected {
+      background: rgba(199, 125, 255, 0.15);
+      border-color: #c77dff;
+      box-shadow: 0 0 0 2px rgba(199, 125, 255, 0.25), 0 0 12px rgba(199, 125, 255, 0.12);
+    }
+
+    .draft-item.maxed:not(.selected) {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .draft-item .icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .draft-item .d-name {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .draft-item .d-desc {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .draft-count {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      background: #c77dff;
+      color: #0a0d14;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .draft-item {
+      position: relative;
+    }
+
+    .draft-btns {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .draft-btns button {
+      width: 28px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--edge);
+      background: #1a2240;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      transition: background 0.1s;
+    }
+
+    .draft-btns button:hover:not(:disabled) {
+      background: #2a3460;
+    }
+
+    .draft-btns button:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .draft-status {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .ready-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .ready-badge.yes {
+      background: rgba(59, 214, 113, 0.15);
+      color: #3bd671;
+      border: 1px solid rgba(59, 214, 113, 0.3);
+    }
+
+    .ready-badge.no {
+      background: rgba(255, 77, 109, 0.10);
+      color: #ff8fa3;
+      border: 1px solid rgba(255, 77, 109, 0.2);
+    }
+  </style>
 </head>
+
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Drift Arena</h1>
-      <div class="sub">Grid mind-games. One action per round. Items change everything.</div>
-    </div>
-    <div id="connStatus" class="muted"><span class="status-dot off"></span>offline</div>
-  </header>
-
-  <!-- HOME -->
-  <div class="screen active" id="homeScreen">
-    <div class="home-grid">
-      <div class="card home-card">
-        <h2>Create a room</h2>
-        <p>Pick a name, start a room, share the code. Your friends join from any browser.</p>
-        <div class="field">
-          <label>Your name</label>
-          <input type="text" id="homeName" maxlength="16" placeholder="e.g. Ace" />
-        </div>
-        <div class="field">
-          <label>Max players (2–6)</label>
-          <select id="maxPlayers" style="background:#0e1322;border:1px solid var(--edge);color:var(--ink);padding:10px 12px;border-radius:10px;width:100%;">
-            <option value="2">2 players</option>
-            <option value="3">3 players</option>
-            <option value="4" selected>4 players</option>
-            <option value="5">5 players</option>
-            <option value="6">6 players</option>
-          </select>
-        </div>
-        <button class="primary full" id="createBtn">Create room</button>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Drift Arena</h1>
+        <div class="sub">Grid mind-games. One action per round. Items change everything.</div>
       </div>
+      <div id="connStatus" class="muted"><span class="status-dot off"></span>offline</div>
+    </header>
 
-      <div class="card home-card">
-        <h2>Join a room</h2>
-        <p>Enter the 4-letter code your friend shared.</p>
-        <div class="field">
-          <label>Your name</label>
-          <input type="text" id="joinName" maxlength="16" placeholder="e.g. Nova" />
+    <!-- HOME -->
+    <div class="screen active" id="homeScreen">
+      <div class="home-grid">
+        <div class="card home-card">
+          <h2>Create a room</h2>
+          <p>Pick a name, start a room, share the code. Your friends join from any browser.</p>
+          <div class="field">
+            <label>Your name</label>
+            <input type="text" id="homeName" maxlength="16" placeholder="e.g. Ace" />
+          </div>
+          <div class="field">
+            <label>Max players (2–6)</label>
+            <select id="maxPlayers"
+              style="background:#0e1322;border:1px solid var(--edge);color:var(--ink);padding:10px 12px;border-radius:10px;width:100%;">
+              <option value="2">2 players</option>
+              <option value="3">3 players</option>
+              <option value="4" selected>4 players</option>
+              <option value="5">5 players</option>
+              <option value="6">6 players</option>
+            </select>
+          </div>
+          <button class="primary full" id="createBtn">Create room</button>
         </div>
-        <div class="field">
-          <label>Room code</label>
-          <input type="text" id="joinCode" maxlength="4" class="codebox" placeholder="ABCD" />
+
+        <div class="card home-card">
+          <h2>Join a room</h2>
+          <p>Enter the 4-letter code your friend shared.</p>
+          <div class="field">
+            <label>Your name</label>
+            <input type="text" id="joinName" maxlength="16" placeholder="e.g. Nova" />
+          </div>
+          <div class="field">
+            <label>Room code</label>
+            <input type="text" id="joinCode" maxlength="4" class="codebox" placeholder="ABCD" />
+          </div>
+          <button class="primary full" id="joinBtn">Join room</button>
         </div>
-        <button class="primary full" id="joinBtn">Join room</button>
+      </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div class="screen" id="lobbyScreen">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+          <div>
+            <h2>Lobby</h2>
+            <div class="muted">Waiting for players to join…</div>
+          </div>
+          <button class="ghost" id="leaveLobbyBtn">Leave</button>
+        </div>
+        <div class="lobby-code" id="lobbyCode">----</div>
+        <div class="muted" style="margin-bottom:16px">Share this code, or send a join link:<br>
+          <span style="color:#cfd7ee" id="shareLink"></span>
+        </div>
+
+        <h2 style="margin-top:14px">Players <span class="muted" id="playerCountLabel"></span></h2>
+        <div class="lobby-players" id="lobbyPlayers"></div>
+
+        <div class="lobby-actions">
+          <button class="primary" id="readyBtn">Ready</button>
+          <button id="copyCodeBtn">Copy code</button>
+          <button id="copyLinkBtn">Copy link</button>
+        </div>
+        <div class="hint" id="lobbyHint"></div>
+
+        <div class="draft-section">
+          <h2>Your Loadout <span class="muted" id="draftBudgetLabel"></span></h2>
+          <div class="draft-budget" id="draftBudgetHint"></div>
+          <div class="draft-grid" id="draftGrid"></div>
+          <div class="draft-status" id="draftStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div class="screen" id="gameScreen">
+      <div class="game-grid">
+        <div class="board-card">
+          <canvas id="board" width="760" height="760"></canvas>
+          <div class="legend">
+            <span><span class="swatch move"></span> Move</span>
+            <span><span class="swatch attack"></span> Attack</span>
+            <span><span class="swatch item"></span> Item</span>
+            <span style="margin-left:auto;color:#6a7699;">Moves resolve first, then attacks.</span>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <h2 id="roundLabel">Round 1</h2>
+            <span class="muted" id="roomLabel"></span>
+          </div>
+
+          <div class="player-chips" id="playerChips"></div>
+
+          <div id="controlsArea"></div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button class="ghost" id="leaveGameBtn" style="flex:1">Leave match</button>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
 
-  <!-- LOBBY -->
-  <div class="screen" id="lobbyScreen">
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="overlay">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
-        <div>
-          <h2>Lobby</h2>
-          <div class="muted">Waiting for players to join…</div>
-        </div>
-        <button class="ghost" id="leaveLobbyBtn">Leave</button>
+      <h2 id="ovTitle">Title</h2>
+      <p class="muted" id="ovBody">Body</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+        <button class="primary" id="ovPrimary">OK</button>
+        <button class="ghost" id="ovSecondary" style="display:none">Cancel</button>
       </div>
-      <div class="lobby-code" id="lobbyCode">----</div>
-      <div class="muted" style="margin-bottom:16px">Share this code, or send a join link:<br>
-        <span style="color:#cfd7ee" id="shareLink"></span>
-      </div>
-
-      <h2 style="margin-top:14px">Players <span class="muted" id="playerCountLabel"></span></h2>
-      <div class="lobby-players" id="lobbyPlayers"></div>
-
-      <div class="lobby-actions">
-        <button class="primary" id="startBtn">Start match</button>
-        <button id="copyCodeBtn">Copy code</button>
-        <button id="copyLinkBtn">Copy link</button>
-      </div>
-      <div class="hint" id="lobbyHint"></div>
     </div>
   </div>
 
-  <!-- GAME -->
-  <div class="screen" id="gameScreen">
-    <div class="game-grid">
-      <div class="board-card">
-        <canvas id="board" width="760" height="760"></canvas>
-        <div class="legend">
-          <span><span class="swatch move"></span> Move</span>
-          <span><span class="swatch attack"></span> Attack</span>
-          <span><span class="swatch item"></span> Item</span>
-          <span style="margin-left:auto;color:#6a7699;">Moves resolve first, then attacks.</span>
-        </div>
-      </div>
+  <script>
+    (() => {
+      "use strict";
 
-      <aside class="card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <h2 id="roundLabel">Round 1</h2>
-          <span class="muted" id="roomLabel"></span>
-        </div>
+      // ---------- Shared constants ----------
+      const PALETTE = [
+        { name: "Red", color: "#ff4d6d", glow: "#ff1a47" },
+        { name: "Blue", color: "#4cc9f0", glow: "#00b4d8" },
+        { name: "Green", color: "#b5ff5b", glow: "#7fe000" },
+        { name: "Amber", color: "#ffd166", glow: "#ffb300" },
+        { name: "Violet", color: "#c77dff", glow: "#9d4edd" },
+        { name: "Orange", color: "#ff9f1c", glow: "#ff7b00" },
+      ];
 
-        <div class="player-chips" id="playerChips"></div>
+      const ITEM_DEFS = {
+        teleport: { name: "Teleport", desc: "Move to any empty tile", icon: "⟿" },
+        dash: { name: "Dash", desc: "Move 1–3 tiles in a straight line", icon: "⇢" },
+        swap: { name: "Swap", desc: "Swap positions with any alive player", icon: "⇄" },
+        shield: { name: "Shield", desc: "Block all incoming attacks this round", icon: "⛨" },
+        sniper: { name: "Sniper", desc: "Attack any tile in your row or column", icon: "⊹" },
+        bomb: { name: "Bomb", desc: "Hit all 4 adjacent tiles", icon: "✸" },
+        charge: { name: "Charge", desc: "Dash 1–3 tiles; kill enemy at destination", icon: "ϟ" },
+        mine: { name: "Mine", desc: "Drop a mine on your tile; triggers on entry", icon: "☣" },
+      };
+      const ITEM_ORDER = ["teleport", "dash", "swap", "shield", "sniper", "bomb", "charge", "mine"];
 
-        <div id="controlsArea"></div>
+      // ---------- App state ----------
+      const app = {
+        ws: null,
+        connected: false,
+        yourId: null,
+        state: null,        // room state from server
+        pending: null,      // { kind, x?, y?, targetId? } — local only, not sent until confirmed
+        lastReveal: null,
+        revealing: false,   // true from round broadcast until animation finishes
+        animating: false,
+        animStart: 0,
+        animDuration: 0,
+        animPhase: null,    // 'move' | 'strike' | 'done'
+        animPrePositions: null,
+        draftPicks: [],     // local item draft selection (array of item keys)
+      };
 
-        <div style="margin-top:12px;display:flex;gap:8px;">
-          <button class="ghost" id="leaveGameBtn" style="flex:1">Leave match</button>
-        </div>
-      </aside>
-    </div>
-  </div>
-</div>
+      const $ = (id) => document.getElementById(id);
 
-<div class="toast" id="toast"></div>
+      // ---------- UI helpers ----------
+      function showScreen(id) {
+        for (const s of document.querySelectorAll(".screen")) s.classList.remove("active");
+        $(id).classList.add("active");
+      }
+      function toast(msg, ms = 2200) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => t.classList.remove("show"), ms);
+      }
+      function overlay(title, body, primaryText = "OK", onPrimary = null, secondaryText = null, onSecondary = null) {
+        $("ovTitle").textContent = title;
+        $("ovBody").textContent = body;
+        $("ovPrimary").textContent = primaryText;
+        $("ovPrimary").onclick = () => { $("overlay").classList.remove("show"); onPrimary && onPrimary(); };
+        const sec = $("ovSecondary");
+        if (secondaryText) {
+          sec.style.display = "";
+          sec.textContent = secondaryText;
+          sec.onclick = () => { $("overlay").classList.remove("show"); onSecondary && onSecondary(); };
+        } else {
+          sec.style.display = "none";
+        }
+        $("overlay").classList.add("show");
+      }
+      function closeOverlay() { $("overlay").classList.remove("show"); }
 
-<div class="overlay" id="overlay">
-  <div class="card">
-    <h2 id="ovTitle">Title</h2>
-    <p class="muted" id="ovBody">Body</p>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
-      <button class="primary" id="ovPrimary">OK</button>
-      <button class="ghost" id="ovSecondary" style="display:none">Cancel</button>
-    </div>
-  </div>
-</div>
+      function setConnStatus(on) {
+        app.connected = on;
+        $("connStatus").innerHTML = `<span class="status-dot ${on ? '' : 'off'}"></span>${on ? 'online' : 'offline'}`;
+      }
 
-<script>
-(() => {
-"use strict";
+      // ---------- WebSocket ----------
+      function connect() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        const url = `${proto}//${location.host}`;
+        app.ws = new WebSocket(url);
+        app.ws.onopen = () => { setConnStatus(true); };
+        app.ws.onclose = () => {
+          setConnStatus(false);
+          toast("Disconnected. Reconnecting…");
+          setTimeout(connect, 1500);
+        };
+        app.ws.onerror = () => { };
+        app.ws.onmessage = (e) => {
+          let msg; try { msg = JSON.parse(e.data); } catch { return; }
+          handleServer(msg);
+        };
+      }
 
-// ---------- Shared constants ----------
-const PALETTE = [
-  { name: "Red",    color: "#ff4d6d", glow: "#ff1a47" },
-  { name: "Blue",   color: "#4cc9f0", glow: "#00b4d8" },
-  { name: "Green",  color: "#b5ff5b", glow: "#7fe000" },
-  { name: "Amber",  color: "#ffd166", glow: "#ffb300" },
-  { name: "Violet", color: "#c77dff", glow: "#9d4edd" },
-  { name: "Orange", color: "#ff9f1c", glow: "#ff7b00" },
-];
+      function send(obj) {
+        if (app.ws && app.ws.readyState === 1) app.ws.send(JSON.stringify(obj));
+        else toast("Not connected");
+      }
 
-const ITEM_DEFS = {
-  teleport: { name: "Teleport", desc: "Move to any empty tile",               icon: "⟿"  },
-  sniper:   { name: "Sniper",   desc: "Attack any tile in your row or column", icon: "⊹" },
-  shield:   { name: "Shield",   desc: "Block all incoming attacks this round", icon: "⛨" },
-  bomb:     { name: "Bomb",     desc: "Hit all 4 adjacent tiles",             icon: "✸"  },
-  dash:     { name: "Dash",     desc: "Move 1–3 tiles in a straight line",     icon: "⇢" },
-};
-const ITEM_ORDER = ["teleport", "sniper", "shield", "bomb", "dash"];
+      function handleServer(msg) {
+        switch (msg.type) {
+          case "error": toast(msg.message); break;
+          case "joined":
+            app.yourId = msg.yourId;
+            applyState(msg.state);
+            break;
+          case "state":
+            applyState(msg.state);
+            break;
+          case "round":
+            applyRound(msg.state, msg.reveal);
+            break;
+          case "left":
+            app.yourId = null;
+            app.state = null;
+            showScreen("homeScreen");
+            break;
+          case "pong": break;
+        }
+      }
 
-// ---------- App state ----------
-const app = {
-  ws: null,
-  connected: false,
-  yourId: null,
-  state: null,        // room state from server
-  pending: null,      // { kind, x?, y? } — local only, not sent until confirmed
-  lastReveal: null,
-  animating: false,
-  animStart: 0,
-  animDuration: 0,
-  animPhase: null,    // 'move' | 'strike' | 'done'
-  animPrePositions: null,
-};
+      // ---------- State application ----------
+      function applyState(state) {
+        const prevPhase = app.state ? app.state.phase : null;
+        const prevCode = app.state ? app.state.code : null;
+        app.state = state;
+        app.yourId = state.yourId || app.yourId;
+        app.pending = null;
+        app.lastReveal = null;
 
-const $ = (id) => document.getElementById(id);
+        // Reset draft picks when entering a new room or returning to lobby from game
+        if (state.phase === "lobby") {
+          if (prevCode !== state.code || prevPhase !== "lobby") {
+            // New room or returning to lobby — load from server or reset
+            const you = state.players.find(p => p.id === app.yourId);
+            app.draftPicks = (you && you.selectedItems) ? [...you.selectedItems] : [];
+          }
+          // Clamp picks if budget changed (player joined/left)
+          const budget = state.itemBudget || 8;
+          if (app.draftPicks.length > budget) {
+            app.draftPicks = app.draftPicks.slice(0, budget);
+          }
+        }
 
-// ---------- UI helpers ----------
-function showScreen(id) {
-  for (const s of document.querySelectorAll(".screen")) s.classList.remove("active");
-  $(id).classList.add("active");
-}
-function toast(msg, ms=2200) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), ms);
-}
-function overlay(title, body, primaryText="OK", onPrimary=null, secondaryText=null, onSecondary=null) {
-  $("ovTitle").textContent = title;
-  $("ovBody").textContent = body;
-  $("ovPrimary").textContent = primaryText;
-  $("ovPrimary").onclick = () => { $("overlay").classList.remove("show"); onPrimary && onPrimary(); };
-  const sec = $("ovSecondary");
-  if (secondaryText) {
-    sec.style.display = "";
-    sec.textContent = secondaryText;
-    sec.onclick = () => { $("overlay").classList.remove("show"); onSecondary && onSecondary(); };
-  } else {
-    sec.style.display = "none";
-  }
-  $("overlay").classList.add("show");
-}
-function closeOverlay() { $("overlay").classList.remove("show"); }
+        route();
+      }
 
-function setConnStatus(on) {
-  app.connected = on;
-  $("connStatus").innerHTML = `<span class="status-dot ${on?'':'off'}"></span>${on?'online':'offline'}`;
-}
+      function applyRound(state, reveal) {
+        const prevPositions = {};
+        if (app.state && app.state.players) {
+          for (const p of app.state.players) prevPositions[p.id] = { ...p.pos };
+        }
+        app.state = state;
+        app.yourId = state.yourId || app.yourId;
+        app.lastReveal = reveal;
+        app.pending = null;
+        app.animPrePositions = reveal.prePositions || prevPositions;
+        app.revealing = true;
+        app.animating = true;
+        app.animPhase = "move";
+        app.animStart = performance.now();
+        app.animDuration = 700;
+        route();
+        requestAnimationFrame(animTick);
+      }
 
-// ---------- WebSocket ----------
-function connect() {
-  const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const url = `${proto}//${location.host}`;
-  app.ws = new WebSocket(url);
-  app.ws.onopen = () => { setConnStatus(true); };
-  app.ws.onclose = () => {
-    setConnStatus(false);
-    toast("Disconnected. Reconnecting…");
-    setTimeout(connect, 1500);
-  };
-  app.ws.onerror = () => {};
-  app.ws.onmessage = (e) => {
-    let msg; try { msg = JSON.parse(e.data); } catch { return; }
-    handleServer(msg);
-  };
-}
+      function route() {
+        if (!app.state) { showScreen("homeScreen"); return; }
+        if (app.state.phase === "lobby") {
+          showScreen("lobbyScreen");
+          renderLobby();
+        } else if (app.state.phase === "choosing" || app.state.phase === "gameover") {
+          showScreen("gameScreen");
+          renderGame();
+        }
+      }
 
-function send(obj) {
-  if (app.ws && app.ws.readyState === 1) app.ws.send(JSON.stringify(obj));
-  else toast("Not connected");
-}
+      // ---------- HOME interactions ----------
+      $("createBtn").addEventListener("click", () => {
+        const name = ($("homeName").value || "").trim() || "Host";
+        const maxPlayers = parseInt($("maxPlayers").value, 10) || 4;
+        localStorage.setItem("drift_name", name);
+        send({ type: "create", name, maxPlayers });
+      });
+      $("joinBtn").addEventListener("click", () => {
+        const name = ($("joinName").value || "").trim() || "Player";
+        const code = ($("joinCode").value || "").trim().toUpperCase();
+        if (code.length !== 4) { toast("Enter a 4-letter code"); return; }
+        localStorage.setItem("drift_name", name);
+        send({ type: "join", code, name });
+      });
+      $("joinCode").addEventListener("input", (e) => {
+        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "");
+      });
 
-function handleServer(msg) {
-  switch (msg.type) {
-    case "error": toast(msg.message); break;
-    case "joined":
-      app.yourId = msg.yourId;
-      applyState(msg.state);
-      break;
-    case "state":
-      applyState(msg.state);
-      break;
-    case "round":
-      applyRound(msg.state, msg.reveal);
-      break;
-    case "left":
-      app.yourId = null;
-      app.state = null;
-      showScreen("homeScreen");
-      break;
-    case "pong": break;
-  }
-}
+      // ---------- LOBBY interactions ----------
+      $("leaveLobbyBtn").addEventListener("click", () => send({ type: "leave" }));
+      $("readyBtn").addEventListener("click", () => send({ type: "ready" }));
+      $("copyCodeBtn").addEventListener("click", () => {
+        if (!app.state) return;
+        navigator.clipboard?.writeText(app.state.code);
+        toast("Code copied");
+      });
+      $("copyLinkBtn").addEventListener("click", () => {
+        if (!app.state) return;
+        const url = `${location.origin}/?room=${app.state.code}`;
+        navigator.clipboard?.writeText(url);
+        toast("Link copied");
+      });
 
-// ---------- State application ----------
-function applyState(state) {
-  app.state = state;
-  app.yourId = state.yourId || app.yourId;
-  app.pending = null;
-  app.lastReveal = null;
-  route();
-}
+      function renderLobby() {
+        const s = app.state;
+        $("lobbyCode").textContent = s.code;
+        $("shareLink").textContent = `${location.origin}/?room=${s.code}`;
+        $("playerCountLabel").textContent = `(${s.players.length}/${s.maxPlayers})`;
 
-function applyRound(state, reveal) {
-  // Keep old positions to animate from
-  const prevPositions = {};
-  if (app.state && app.state.players) {
-    for (const p of app.state.players) prevPositions[p.id] = { ...p.pos };
-  }
-  app.state = state;
-  app.yourId = state.yourId || app.yourId;
-  app.lastReveal = reveal;
-  app.pending = null;
-  app.animPrePositions = reveal.prePositions || prevPositions;
-  app.animating = true;
-  app.animPhase = "move";
-  app.animStart = performance.now();
-  app.animDuration = 700;
-  route();
-  requestAnimationFrame(animTick);
-}
-
-function route() {
-  if (!app.state) { showScreen("homeScreen"); return; }
-  if (app.state.phase === "lobby") {
-    showScreen("lobbyScreen");
-    renderLobby();
-  } else if (app.state.phase === "choosing" || app.state.phase === "gameover") {
-    showScreen("gameScreen");
-    renderGame();
-  }
-}
-
-// ---------- HOME interactions ----------
-$("createBtn").addEventListener("click", () => {
-  const name = ($("homeName").value || "").trim() || "Host";
-  const maxPlayers = parseInt($("maxPlayers").value, 10) || 4;
-  localStorage.setItem("drift_name", name);
-  send({ type: "create", name, maxPlayers });
-});
-$("joinBtn").addEventListener("click", () => {
-  const name = ($("joinName").value || "").trim() || "Player";
-  const code = ($("joinCode").value || "").trim().toUpperCase();
-  if (code.length !== 4) { toast("Enter a 4-letter code"); return; }
-  localStorage.setItem("drift_name", name);
-  send({ type: "join", code, name });
-});
-$("joinCode").addEventListener("input", (e) => {
-  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "");
-});
-
-// ---------- LOBBY interactions ----------
-$("leaveLobbyBtn").addEventListener("click", () => send({ type: "leave" }));
-$("startBtn").addEventListener("click", () => send({ type: "start" }));
-$("copyCodeBtn").addEventListener("click", () => {
-  if (!app.state) return;
-  navigator.clipboard?.writeText(app.state.code);
-  toast("Code copied");
-});
-$("copyLinkBtn").addEventListener("click", () => {
-  if (!app.state) return;
-  const url = `${location.origin}/?room=${app.state.code}`;
-  navigator.clipboard?.writeText(url);
-  toast("Link copied");
-});
-
-function renderLobby() {
-  const s = app.state;
-  $("lobbyCode").textContent = s.code;
-  $("shareLink").textContent = `${location.origin}/?room=${s.code}`;
-  $("playerCountLabel").textContent = `(${s.players.length}/${s.maxPlayers})`;
-
-  const wrap = $("lobbyPlayers");
-  wrap.innerHTML = "";
-  for (const p of s.players) {
-    const col = PALETTE[p.colorIdx] || PALETTE[0];
-    const el = document.createElement("div");
-    el.className = "lobby-player" + (p.id === s.hostId ? " host" : "");
-    el.innerHTML = `
+        const wrap = $("lobbyPlayers");
+        wrap.innerHTML = "";
+        for (const p of s.players) {
+          const col = PALETTE[p.colorIdx] || PALETTE[0];
+          const el = document.createElement("div");
+          el.className = "lobby-player" + (p.id === s.hostId ? " host" : "");
+          el.innerHTML = `
       <span class="dot" style="background:${col.color};color:${col.glow}"></span>
       <span>${escapeHtml(p.name)}${p.id === app.yourId ? ' <span class="muted">(you)</span>' : ''}</span>
+      ${p.ready ? '<span class="ready-badge yes" style="margin-left:auto">READY</span>' : '<span class="ready-badge no" style="margin-left:auto">NOT READY</span>'}
     `;
-    wrap.appendChild(el);
-  }
+          wrap.appendChild(el);
+        }
 
-  const isHost = s.hostId === app.yourId;
-  $("startBtn").style.display = isHost ? "" : "none";
-  $("startBtn").disabled = s.players.length < 2;
-  $("lobbyHint").textContent = isHost
-    ? (s.players.length < 2 ? "At least 2 players needed to start." : "Hit Start when everyone's in.")
-    : "Waiting for host to start the match…";
-}
+        // Ready button
+        const you = s.players.find(p => p.id === app.yourId);
+        const youReady = you && you.ready;
+        const readyBtn = $("readyBtn");
+        const hasDraft = app.draftPicks.length === (s.itemBudget || 8);
+        readyBtn.textContent = youReady ? "Unready" : "Ready";
+        readyBtn.className = youReady ? "ghost" : "primary";
+        readyBtn.disabled = !youReady && !hasDraft;
 
-// ---------- GAME ----------
-$("leaveGameBtn").addEventListener("click", () => {
-  overlay("Leave match?", "You'll forfeit the rest of this game.", "Leave", () => send({ type: "leave" }), "Stay");
-});
+        const readyCount = s.players.filter(p => p.ready).length;
+        $("lobbyHint").textContent = s.players.length < 2
+          ? "At least 2 players needed."
+          : `${readyCount}/${s.players.length} ready. Game starts when everyone is ready.`;
 
-function renderGame() {
-  const s = app.state;
-  $("roundLabel").textContent = s.phase === "gameover" ? "Match over" : `Round ${s.round}`;
-  $("roomLabel").textContent = `Room ${s.code}`;
+        // Draft picker
+        const budget = s.itemBudget || 8;
+        // Clamp current picks if budget changed (player left/joined)
+        if (app.draftPicks.length > budget) {
+          app.draftPicks = app.draftPicks.slice(0, budget);
+        }
 
-  // Chips
-  const cw = $("playerChips");
-  cw.innerHTML = "";
-  for (const p of s.players) {
-    const col = PALETTE[p.colorIdx] || PALETTE[0];
-    const el = document.createElement("div");
-    let cls = "chip";
-    if (!p.alive) cls += " dead";
-    if (p.id === app.yourId) cls += " self";
-    el.className = cls;
-    const status = p.alive
-      ? (p.locked ? '<span class="status">✓ locked</span>' : (s.phase === "choosing" ? '<span class="status">choosing…</span>' : ''))
-      : '<span class="status">eliminated</span>';
-    el.innerHTML = `
+        $("draftBudgetLabel").textContent = `(${app.draftPicks.length}/${budget})`;
+        $("draftBudgetHint").innerHTML = `Pick <b>${budget}</b> items for your loadout. Tap <b>+</b> to add (duplicates OK), <b>−</b> to remove.`;
+
+        const grid = $("draftGrid");
+        grid.innerHTML = "";
+        const atMax = app.draftPicks.length >= budget;
+        for (const key of ITEM_ORDER) {
+          const def = ITEM_DEFS[key];
+          const count = app.draftPicks.filter(k => k === key).length;
+          const el = document.createElement("div");
+          let cls = "draft-item";
+          if (count > 0) cls += " selected";
+          if (atMax && count === 0) cls += " maxed";
+          el.className = cls;
+          el.innerHTML = `
+      <span class="icon">${def.icon}</span>
+      <div class="d-name">${def.name}</div>
+      ${count > 0 ? '<span class="draft-count">' + count + '</span>' : ''}
+      <div class="draft-btns">
+        <button class="draft-add" title="Add"${atMax ? ' disabled' : ''}>+</button>
+        <button class="draft-rem" title="Remove"${count < 1 ? ' disabled' : ''}>−</button>
+      </div>
+    `;
+          el.querySelector(".draft-add").onclick = (e) => { e.stopPropagation(); addDraftItem(key, budget); };
+          el.querySelector(".draft-rem").onclick = (e) => { e.stopPropagation(); removeDraftItem(key, budget); };
+          // Clicking the card itself also adds
+          el.onclick = () => { if (!atMax) addDraftItem(key, budget); };
+          grid.appendChild(el);
+        }
+
+        // Status
+        const status = $("draftStatus");
+        if (app.draftPicks.length === budget) {
+          status.innerHTML = '<span class="ready-badge yes">✓ Loadout ready</span>';
+        } else {
+          const remaining = budget - app.draftPicks.length;
+          status.innerHTML = `<span class="muted">${remaining} more item${remaining !== 1 ? 's' : ''} to pick</span>`;
+        }
+      }
+
+      function addDraftItem(key, budget) {
+        if (app.draftPicks.length >= budget) return;
+        app.draftPicks.push(key);
+        if (app.draftPicks.length === budget) {
+          send({ type: "selectItems", items: [...app.draftPicks] });
+        }
+        renderLobby();
+      }
+
+      function removeDraftItem(key, budget) {
+        const idx = app.draftPicks.lastIndexOf(key);
+        if (idx < 0) return;
+        app.draftPicks.splice(idx, 1);
+        // If we were at budget and removed, clear server-side selection
+        // (it's no longer valid, user needs to re-fill)
+        renderLobby();
+      }
+
+      // ---------- GAME ----------
+      $("leaveGameBtn").addEventListener("click", () => {
+        overlay("Leave match?", "You'll forfeit the rest of this game.", "Leave", () => send({ type: "leave" }), "Stay");
+      });
+
+      function renderGame() {
+        const s = app.state;
+        $("roundLabel").textContent = s.phase === "gameover" ? "Match over" : `Round ${s.round}`;
+        $("roomLabel").textContent = `Room ${s.code}`;
+
+        // Chips
+        const cw = $("playerChips");
+        cw.innerHTML = "";
+        for (const p of s.players) {
+          const col = PALETTE[p.colorIdx] || PALETTE[0];
+          const el = document.createElement("div");
+          let cls = "chip";
+          if (!p.alive) cls += " dead";
+          if (p.id === app.yourId) cls += " self";
+          el.className = cls;
+          const status = p.alive
+            ? (p.locked ? '<span class="status">✓ locked</span>' : (s.phase === "choosing" ? '<span class="status">choosing…</span>' : ''))
+            : '<span class="status">eliminated</span>';
+          el.innerHTML = `
       <span class="dot" style="background:${col.color};color:${col.glow}"></span>
       <span class="name">${escapeHtml(p.name)}</span>
       ${status}
     `;
-    cw.appendChild(el);
-  }
+          cw.appendChild(el);
+        }
 
-  // Controls
-  const you = s.players.find(p => p.id === app.yourId);
-  const ctrl = $("controlsArea");
-  ctrl.innerHTML = "";
+        // Controls
+        const you = s.players.find(p => p.id === app.yourId);
+        const ctrl = $("controlsArea");
+        ctrl.innerHTML = "";
 
-  if (s.phase === "gameover") {
-    renderGameOver(ctrl, s);
-    resizeCanvas();
-    return;
-  }
+        if (s.phase === "gameover" && !app.revealing) {
+          renderGameOver(ctrl, s);
+          resizeCanvas();
+          return;
+        }
 
-  if (!you || !you.alive) {
-    const p = document.createElement("p");
-    p.className = "hint";
-    p.textContent = "You're eliminated. Watching the remaining players.";
-    ctrl.appendChild(p);
-    resizeCanvas();
-    return;
-  }
+        if (app.revealing) {
+          renderReveal(ctrl, s);
+          resizeCanvas();
+          return;
+        }
 
-  if (you.locked) {
-    const banner = document.createElement("div");
-    banner.className = "locked-banner";
-    banner.textContent = "Action locked in. Waiting on other players…";
-    ctrl.appendChild(banner);
+        if (!you || !you.alive) {
+          const p = document.createElement("p");
+          p.className = "hint";
+          p.textContent = "You're eliminated. Watching the remaining players.";
+          ctrl.appendChild(p);
+          resizeCanvas();
+          return;
+        }
 
-    const change = document.createElement("button");
-    change.className = "ghost full";
-    change.textContent = "Change my action";
-    change.onclick = () => send({ type: "unlock" });
-    ctrl.appendChild(change);
-    resizeCanvas();
-    return;
-  }
+        if (you.locked) {
+          const banner = document.createElement("div");
+          banner.className = "locked-banner";
+          banner.textContent = "Action locked in. Waiting on other players…";
+          ctrl.appendChild(banner);
 
-  // Basic actions
-  const basic = document.createElement("div");
-  basic.className = "basic-bar";
-  const mb = document.createElement("div");
-  mb.className = "basic move" + (app.pending && app.pending.kind === "move" ? " selected" : "");
-  mb.innerHTML = `<div style="font-weight:600">Move</div><div class="muted" style="font-size:11px">1 adjacent tile</div>`;
-  mb.onclick = () => setPendingKind("move");
-  basic.appendChild(mb);
+          const change = document.createElement("button");
+          change.className = "ghost full";
+          change.textContent = "Change my action";
+          change.onclick = () => send({ type: "unlock" });
+          ctrl.appendChild(change);
+          resizeCanvas();
+          return;
+        }
 
-  const ab = document.createElement("div");
-  ab.className = "basic attack" + (app.pending && app.pending.kind === "attack" ? " selected" : "");
-  ab.innerHTML = `<div style="font-weight:600">Attack</div><div class="muted" style="font-size:11px">1 adjacent tile</div>`;
-  ab.onclick = () => setPendingKind("attack");
-  basic.appendChild(ab);
+        // Basic actions
+        const basic = document.createElement("div");
+        basic.className = "basic-bar";
+        const mb = document.createElement("div");
+        mb.className = "basic move" + (app.pending && app.pending.kind === "move" ? " selected" : "");
+        mb.innerHTML = `<div style="font-weight:600">Move</div><div class="muted" style="font-size:11px">1 adjacent tile</div>`;
+        mb.onclick = () => setPendingKind("move");
+        basic.appendChild(mb);
 
-  ctrl.appendChild(basic);
+        const ab = document.createElement("div");
+        ab.className = "basic attack" + (app.pending && app.pending.kind === "attack" ? " selected" : "");
+        ab.innerHTML = `<div style="font-weight:600">Attack</div><div class="muted" style="font-size:11px">1 adjacent tile</div>`;
+        ab.onclick = () => setPendingKind("attack");
+        basic.appendChild(ab);
 
-  // Item bar
-  const ib = document.createElement("div");
-  ib.className = "item-bar";
-  for (const key of ITEM_ORDER) {
-    const def = ITEM_DEFS[key];
-    const count = (you.items && you.items[key]) || 0;
-    const disabled = count < 1;
-    const sel = app.pending && app.pending.kind === key;
-    const el = document.createElement("div");
-    el.className = "item" + (disabled ? " disabled" : "") + (sel ? " selected" : "");
-    el.innerHTML = `
+        ctrl.appendChild(basic);
+
+        // Item bar
+        const ib = document.createElement("div");
+        ib.className = "item-bar";
+        for (const key of ITEM_ORDER) {
+          const def = ITEM_DEFS[key];
+          const count = (you.items && you.items[key]) || 0;
+          const disabled = count < 1;
+          const sel = app.pending && app.pending.kind === key;
+          const el = document.createElement("div");
+          el.className = "item" + (disabled ? " disabled" : "") + (sel ? " selected" : "");
+          el.innerHTML = `
       <span class="count">${count}</span>
       <span class="icon">${def.icon}</span>
       ${def.name}
     `;
-    el.title = def.desc;
-    if (!disabled) el.onclick = () => setPendingKind(key);
-    ib.appendChild(el);
-  }
-  ctrl.appendChild(ib);
+          el.title = def.desc;
+          if (!disabled) el.onclick = () => setPendingKind(key);
+          ib.appendChild(el);
+        }
+        ctrl.appendChild(ib);
 
-  // Hint + confirm
-  const hint = document.createElement("div");
-  hint.className = "hint";
-  hint.innerHTML = pendingHint();
-  ctrl.appendChild(hint);
+        // Hint + confirm
+        const hint = document.createElement("div");
+        hint.className = "hint";
+        hint.innerHTML = pendingHint();
+        ctrl.appendChild(hint);
 
-  const lockBtn = document.createElement("button");
-  lockBtn.className = "primary full";
-  lockBtn.textContent = "Lock in";
-  lockBtn.disabled = !canLockIn();
-  lockBtn.onclick = submitPending;
-  ctrl.appendChild(lockBtn);
+        const lockBtn = document.createElement("button");
+        lockBtn.className = "primary full";
+        lockBtn.textContent = "Lock in";
+        lockBtn.disabled = !canLockIn();
+        lockBtn.onclick = submitPending;
+        ctrl.appendChild(lockBtn);
 
-  const clearBtn = document.createElement("button");
-  clearBtn.className = "ghost full";
-  clearBtn.style.marginTop = "6px";
-  clearBtn.textContent = "Clear";
-  clearBtn.disabled = !app.pending;
-  clearBtn.onclick = () => { app.pending = null; renderGame(); draw(); };
-  ctrl.appendChild(clearBtn);
+        const clearBtn = document.createElement("button");
+        clearBtn.className = "ghost full";
+        clearBtn.style.marginTop = "6px";
+        clearBtn.textContent = "Clear";
+        clearBtn.disabled = !app.pending;
+        clearBtn.onclick = () => { app.pending = null; renderGame(); draw(); };
+        ctrl.appendChild(clearBtn);
 
-  resizeCanvas();
-}
+        resizeCanvas();
+      }
 
-function renderGameOver(ctrl, s) {
-  const winner = s.players.find(p => p.id === s.winner);
-  const alive = s.players.filter(p => p.alive);
-  let text;
-  if (winner) {
-    text = `<b style="color:${(PALETTE[winner.colorIdx]||PALETTE[0]).color}">${escapeHtml(winner.name)}</b> wins!`;
-  } else if (alive.length === 0) {
-    text = "Mutual destruction. No survivors.";
-  } else {
-    text = "Stalemate.";
-  }
-  const msg = document.createElement("p");
-  msg.innerHTML = text;
-  msg.style.fontSize = "18px";
-  ctrl.appendChild(msg);
+      function renderReveal(ctrl, s) {
+        const r = app.lastReveal;
+        const banner = document.createElement("div");
+        banner.className = "locked-banner";
+        banner.textContent = `Revealing round ${r ? r.round : ""}…`;
+        ctrl.appendChild(banner);
 
-  if (s.hostId === app.yourId) {
-    const btn = document.createElement("button");
-    btn.className = "primary full";
-    btn.textContent = "Rematch";
-    btn.onclick = () => send({ type: "rematch" });
-    ctrl.appendChild(btn);
-  } else {
-    const hint = document.createElement("p");
-    hint.className = "hint";
-    hint.textContent = "Waiting for host to start a rematch…";
-    ctrl.appendChild(hint);
-  }
-  const leave = document.createElement("button");
-  leave.className = "ghost full";
-  leave.style.marginTop = "6px";
-  leave.textContent = "Back to home";
-  leave.onclick = () => send({ type: "leave" });
-  ctrl.appendChild(leave);
-}
+        if (r && r.actions) {
+          const list = document.createElement("div");
+          list.style.fontSize = "13px";
+          list.style.lineHeight = "1.7";
+          list.style.color = "var(--muted)";
+          const rows = [];
+          for (const p of s.players) {
+            const act = r.actions[p.id];
+            if (!act) continue;
+            const col = (PALETTE[p.colorIdx] || PALETTE[0]).color;
+            rows.push(`<span style="color:${col};font-weight:600">${escapeHtml(p.name)}</span> · ${actionLabel(act, s.players)}`);
+          }
+          list.innerHTML = rows.join("<br>");
+          ctrl.appendChild(list);
+        }
 
-// ---------- Pending action logic ----------
-function setPendingKind(kind) {
-  if (app.pending && app.pending.kind === kind) {
-    app.pending = null;
-  } else {
-    // Shield and bomb need no tile
-    if (kind === "shield" || kind === "bomb") app.pending = { kind };
-    else app.pending = { kind };
-  }
-  renderGame();
-  draw();
-}
+        if (r && r.deaths && r.deaths.length) {
+          const deaths = document.createElement("div");
+          deaths.style.marginTop = "10px";
+          deaths.style.fontSize = "13px";
+          deaths.style.color = "#ff8fa3";
+          const names = r.deaths.map(id => {
+            const p = s.players.find(x => x.id === id);
+            return p ? escapeHtml(p.name) : id;
+          });
+          deaths.textContent = `Eliminated: ${names.join(", ")}`;
+          ctrl.appendChild(deaths);
+        }
 
-function pendingHint() {
-  if (!app.pending) return "Pick Move, Attack, or an item — then tap a highlighted tile.";
-  const k = app.pending.kind;
-  if (k === "move")     return "Tap an adjacent tile to move.";
-  if (k === "attack")   return "Tap an adjacent tile to attack. Misses if the target moves away.";
-  if (k === "teleport") return "Tap any empty tile — you reappear there.";
-  if (k === "sniper")   return "Tap any tile in your row or column — beware, they might move.";
-  if (k === "shield")   return "Blocks every attack aimed at you this round. No offense.";
-  if (k === "bomb")     return "Detonates your current tile — hits all 4 adjacent tiles.";
-  if (k === "dash")     return "Tap a tile 1–3 away in a straight line (no obstacles).";
-  return "";
-}
-
-function canLockIn() {
-  if (!app.pending) return false;
-  const k = app.pending.kind;
-  if (k === "shield" || k === "bomb") return true;
-  return Number.isInteger(app.pending.x) && Number.isInteger(app.pending.y);
-}
-
-function submitPending() {
-  if (!canLockIn()) return;
-  send({ type: "action", ...app.pending });
-}
-
-// ---------- Canvas rendering ----------
-const canvas = $("board");
-const ctx = canvas.getContext("2d");
-let W = 720, H = 720, TILE = 100, OX = 10, OY = 10;
-
-function resizeCanvas() {
-  const size = Math.min(760, canvas.parentElement.clientWidth - 28);
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.floor(size * dpr);
-  canvas.height = Math.floor(size * dpr);
-  canvas.style.width = size + "px";
-  canvas.style.height = size + "px";
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  W = size; H = size;
-  const gsize = (app.state && app.state.boardSize) || 7;
-  TILE = Math.floor(Math.min(W, H) / gsize);
-  OX = (W - TILE * gsize) / 2;
-  OY = (H - TILE * gsize) / 2;
-  draw();
-}
-window.addEventListener("resize", resizeCanvas);
-
-function cellToPx(x, y) { return { px: OX + x * TILE + TILE / 2, py: OY + y * TILE + TILE / 2 }; }
-function pxToCell(px, py) {
-  const gsize = (app.state && app.state.boardSize) || 7;
-  const x = Math.floor((px - OX) / TILE);
-  const y = Math.floor((py - OY) / TILE);
-  if (x < 0 || y < 0 || x >= gsize || y >= gsize) return null;
-  return { x, y };
-}
-
-function draw() {
-  if (!app.state) return;
-  const gsize = app.state.boardSize;
-  ctx.clearRect(0, 0, W, H);
-
-  const g = ctx.createRadialGradient(W/2, H/2, 10, W/2, H/2, Math.max(W, H));
-  g.addColorStop(0, "rgba(80,120,220,0.08)");
-  g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-  for (let y = 0; y < gsize; y++)
-    for (let x = 0; x < gsize; x++)
-      drawTile(x, y);
-
-  // highlight valid targets for pending action
-  if (!app.animating && app.state.phase === "choosing") {
-    const you = app.state.players.find(p => p.id === app.yourId);
-    if (you && you.alive && !you.locked && app.pending) {
-      drawValidTargets(you, app.pending);
-    }
-    if (app.pending && Number.isInteger(app.pending.x) && Number.isInteger(app.pending.y)) {
-      const colors = pendingColor(app.pending.kind);
-      drawTileHighlight(app.pending.x, app.pending.y, colors.fill, colors.edge);
-    }
-    if (app.pending && (app.pending.kind === "bomb")) {
-      if (you) drawBombPreview(you.pos);
-    }
-    if (app.pending && app.pending.kind === "shield" && you) {
-      drawShieldPreview(you.pos);
-    }
-  }
-
-  // Draw players
-  const interpPositions = getInterpPositions();
-  for (const p of app.state.players) {
-    if (!p.alive && !isDyingPlayer(p.id)) continue;
-    const pos = interpPositions[p.id] || p.pos;
-    const alpha = getPlayerAlpha(p.id);
-    drawPlayer(p, pos.x, pos.y, alpha);
-  }
-
-  // Animations
-  if (app.animating && app.lastReveal) {
-    drawReveal();
-  }
-}
-
-function pendingColor(kind) {
-  if (kind === "move" || kind === "teleport" || kind === "dash")
-    return { fill: "rgba(76,201,240,0.30)", edge: "#4cc9f0" };
-  if (kind === "attack" || kind === "sniper" || kind === "bomb")
-    return { fill: "rgba(255,77,109,0.30)", edge: "#ff4d6d" };
-  return { fill: "rgba(199,125,255,0.30)", edge: "#c77dff" };
-}
-
-function drawValidTargets(player, pending) {
-  const gsize = app.state.boardSize;
-  const k = pending.kind;
-  const p = player.pos;
-  const tiles = [];
-  if (k === "move" || k === "attack") {
-    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-      const nx = p.x + dx, ny = p.y + dy;
-      if (nx >= 0 && ny >= 0 && nx < gsize && ny < gsize) {
-        if (k === "move") {
-          const occ = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === nx && q.pos.y === ny);
-          if (!occ) tiles.push({ x: nx, y: ny });
-        } else {
-          tiles.push({ x: nx, y: ny });
+        if (r && r.itemPickups && r.itemPickups.length) {
+          const pickups = document.createElement("div");
+          pickups.style.marginTop = "8px";
+          pickups.style.fontSize = "13px";
+          pickups.style.color = "#b5ff5b";
+          const lines = r.itemPickups.map(pk => {
+            const p = s.players.find(x => x.id === pk.playerId);
+            const def = ITEM_DEFS[pk.kind];
+            return `${p ? escapeHtml(p.name) : '?'} picked up ${def ? def.name : pk.kind}`;
+          });
+          pickups.textContent = lines.join("; ");
+          ctrl.appendChild(pickups);
         }
       }
-    }
-  } else if (k === "teleport") {
-    for (let y = 0; y < gsize; y++) for (let x = 0; x < gsize; x++) {
-      if (x === p.x && y === p.y) continue;
-      const occ = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === x && q.pos.y === y);
-      if (!occ) tiles.push({ x, y });
-    }
-  } else if (k === "sniper") {
-    for (let y = 0; y < gsize; y++) for (let x = 0; x < gsize; x++) {
-      if (x === p.x && y === p.y) continue;
-      if (x === p.x || y === p.y) tiles.push({ x, y });
-    }
-  } else if (k === "dash") {
-    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-      for (let d = 1; d <= 3; d++) {
-        const nx = p.x + dx * d, ny = p.y + dy * d;
-        if (nx < 0 || ny < 0 || nx >= gsize || ny >= gsize) break;
-        const blocked = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === nx && q.pos.y === ny);
-        if (blocked) break;
-        tiles.push({ x: nx, y: ny });
+
+      function actionLabel(act, players) {
+        if (!act) return "–";
+        switch (act.kind) {
+          case "move": return `Move → (${act.x + 1},${act.y + 1})`;
+          case "attack": return `Attack (${act.x + 1},${act.y + 1})`;
+          case "teleport": return `Teleport → (${act.x + 1},${act.y + 1})`;
+          case "sniper": return `Sniper (${act.x + 1},${act.y + 1})`;
+          case "shield": return "Shield up";
+          case "bomb": return "Bomb!";
+          case "dash": return `Dash → (${act.x + 1},${act.y + 1})`;
+          case "charge": return `Charge → (${act.x + 1},${act.y + 1})`;
+          case "mine": return "Dropped a mine";
+          case "swap": {
+            const t = players.find(p => p.id === act.targetId);
+            return `Swap with ${t ? escapeHtml(t.name) : "?"}`;
+          }
+        }
+        return act.kind;
       }
-    }
-  }
-  const { fill, edge } = pendingColor(k);
-  for (const t of tiles) drawTileHighlight(t.x, t.y, fill, "rgba(255,255,255,0.0)", 0.5);
-  // subtle outline ring too
-  for (const t of tiles) {
-    const px = OX + t.x * TILE + 3, py = OY + t.y * TILE + 3;
-    roundRect(px, py, TILE - 6, TILE - 6, 10);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-}
 
-function drawBombPreview(center) {
-  const gsize = app.state.boardSize;
-  const tiles = [
-    { x: center.x + 1, y: center.y }, { x: center.x - 1, y: center.y },
-    { x: center.x, y: center.y + 1 }, { x: center.x, y: center.y - 1 },
-  ].filter(t => t.x >= 0 && t.y >= 0 && t.x < gsize && t.y < gsize);
-  for (const t of tiles) drawTileHighlight(t.x, t.y, "rgba(255,77,109,0.30)", "#ff4d6d");
-}
+      function renderGameOver(ctrl, s) {
+        const winner = s.players.find(p => p.id === s.winner);
+        const alive = s.players.filter(p => p.alive);
+        let text;
+        if (winner) {
+          text = `<b style="color:${(PALETTE[winner.colorIdx] || PALETTE[0]).color}">${escapeHtml(winner.name)}</b> wins!`;
+        } else if (alive.length === 0) {
+          text = "Mutual destruction. No survivors.";
+        } else {
+          text = "Stalemate.";
+        }
+        const msg = document.createElement("p");
+        msg.innerHTML = text;
+        msg.style.fontSize = "18px";
+        ctrl.appendChild(msg);
 
-function drawShieldPreview(center) {
-  const { px, py } = cellToPx(center.x, center.y);
-  ctx.save();
-  ctx.strokeStyle = "rgba(76,201,240,0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath();
-  ctx.arc(px, py, TILE * 0.45, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
+        if (s.hostId === app.yourId) {
+          const btn = document.createElement("button");
+          btn.className = "primary full";
+          btn.textContent = "Rematch";
+          btn.onclick = () => send({ type: "rematch" });
+          ctrl.appendChild(btn);
+        } else {
+          const hint = document.createElement("p");
+          hint.className = "hint";
+          hint.textContent = "Waiting for host to start a rematch…";
+          ctrl.appendChild(hint);
+        }
+        const leave = document.createElement("button");
+        leave.className = "ghost full";
+        leave.style.marginTop = "6px";
+        leave.textContent = "Back to home";
+        leave.onclick = () => send({ type: "leave" });
+        ctrl.appendChild(leave);
+      }
 
-function drawTile(x, y) {
-  const px = OX + x * TILE;
-  const py = OY + y * TILE;
-  const pad = 3;
-  const r = 10;
-  const even = (x + y) % 2 === 0;
-  const base = even ? "#1b2236" : "#222a42";
-  roundRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2, r);
-  const tg = ctx.createLinearGradient(px, py, px, py + TILE);
-  tg.addColorStop(0, shade(base, 12));
-  tg.addColorStop(1, shade(base, -14));
-  ctx.fillStyle = tg;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.04)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
+      // ---------- Pending action logic ----------
+      function setPendingKind(kind) {
+        if (app.pending && app.pending.kind === kind) {
+          app.pending = null;
+        } else {
+          // Shield and bomb need no tile
+          if (kind === "shield" || kind === "bomb") app.pending = { kind };
+          else app.pending = { kind };
+        }
+        renderGame();
+        draw();
+      }
 
-function drawTileHighlight(x, y, fill, edge, alpha=1) {
-  const px = OX + x * TILE;
-  const py = OY + y * TILE;
-  const pad = 3;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  roundRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2, 10);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  if (edge && edge !== "rgba(255,255,255,0.0)") {
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
+      function pendingHint() {
+        if (!app.pending) return "Pick Move, Attack, or an item — then tap a highlighted tile.";
+        const k = app.pending.kind;
+        if (k === "move") return "Tap an adjacent tile to move.";
+        if (k === "attack") return "Tap an adjacent tile to attack. Misses if the target moves away.";
+        if (k === "teleport") return "Tap any empty tile — you reappear there.";
+        if (k === "sniper") return "Tap any tile in your row or column — beware, they might move.";
+        if (k === "shield") return "Blocks every attack and mine aimed at you this round. No offense.";
+        if (k === "bomb") return "Detonates around you — hits all 4 adjacent tiles.";
+        if (k === "dash") return "Tap a tile 1–3 away in a straight line (no obstacles).";
+        if (k === "swap") {
+          if (app.pending.targetId && app.state) {
+            const t = app.state.players.find(p => p.id === app.pending.targetId);
+            return t ? `Swap with <b>${escapeHtml(t.name)}</b>. Lock in when ready.` : "Tap another player on the board to swap positions with them.";
+          }
+          return "Tap another player on the board to swap positions with them.";
+        }
+        if (k === "charge") return "Tap a tile 1–3 away in a straight line. If an enemy is there, they die and you take the tile (shield blocks).";
+        if (k === "mine") return "Drops a mine on your current tile. Anyone who walks onto it dies. Doesn't move you.";
+        return "";
+      }
 
-function drawPlayer(p, gx, gy, alphaOverride) {
-  const { px, py } = cellToPx(gx, gy);
-  const col = PALETTE[p.colorIdx] || PALETTE[0];
-  const r = TILE * 0.32;
-  const alpha = alphaOverride ?? 1;
+      function canLockIn() {
+        if (!app.pending) return false;
+        const k = app.pending.kind;
+        if (k === "shield" || k === "bomb" || k === "mine") return true;
+        if (k === "swap") return !!app.pending.targetId;
+        return Number.isInteger(app.pending.x) && Number.isInteger(app.pending.y);
+      }
 
-  ctx.save();
-  ctx.globalAlpha = 0.45 * alpha;
-  ctx.fillStyle = "#000";
-  ctx.beginPath();
-  ctx.ellipse(px, py + r * 0.9, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+      function submitPending() {
+        if (!canLockIn()) return;
+        send({ type: "action", ...app.pending });
+      }
 
-  const glow = ctx.createRadialGradient(px, py, r * 0.2, px, py, r * 1.9);
-  glow.addColorStop(0, hexA(col.glow, 0.55 * alpha));
-  glow.addColorStop(1, hexA(col.glow, 0));
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(px, py, r * 1.9, 0, Math.PI * 2);
-  ctx.fill();
+      // ---------- Canvas rendering ----------
+      const canvas = $("board");
+      const ctx = canvas.getContext("2d");
+      let W = 720, H = 720, TILE = 100, OX = 10, OY = 10;
 
-  const grd = ctx.createRadialGradient(px - r * 0.35, py - r * 0.4, r * 0.15, px, py, r);
-  grd.addColorStop(0, shade(col.color, 40));
-  grd.addColorStop(0.5, col.color);
-  grd.addColorStop(1, shade(col.color, -35));
-  ctx.fillStyle = grd;
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.arc(px, py, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+      function resizeCanvas() {
+        const size = Math.min(760, canvas.parentElement.clientWidth - 28);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(size * dpr);
+        canvas.height = Math.floor(size * dpr);
+        canvas.style.width = size + "px";
+        canvas.style.height = size + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        W = size; H = size;
+        const gsize = (app.state && app.state.boardSize) || 7;
+        TILE = Math.floor(Math.min(W, H) / gsize);
+        OX = (W - TILE * gsize) / 2;
+        OY = (H - TILE * gsize) / 2;
+        draw();
+      }
+      window.addEventListener("resize", resizeCanvas);
+      // Gentle redraw loop for item drop glow animation
+      setInterval(() => {
+        if (app.state && app.state.itemDrops && app.state.itemDrops.length > 0 && !app.animating) draw();
+      }, 100);
 
-  ctx.strokeStyle = hexA("#ffffff", 0.25 * alpha);
-  ctx.lineWidth = 2;
-  ctx.stroke();
+      function cellToPx(x, y) { return { px: OX + x * TILE + TILE / 2, py: OY + y * TILE + TILE / 2 }; }
+      function pxToCell(px, py) {
+        const gsize = (app.state && app.state.boardSize) || 7;
+        const x = Math.floor((px - OX) / TILE);
+        const y = Math.floor((py - OY) / TILE);
+        if (x < 0 || y < 0 || x >= gsize || y >= gsize) return null;
+        return { x, y };
+      }
 
-  ctx.fillStyle = hexA("#0a0d14", 0.75 * alpha);
-  ctx.font = `bold ${Math.round(r * 0.9)}px ui-sans-serif, system-ui`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(p.name[0] ? p.name[0].toUpperCase() : "?", px, py + 1);
+      function draw() {
+        if (!app.state) return;
+        const gsize = app.state.boardSize;
+        ctx.clearRect(0, 0, W, H);
 
-  if (p.id === app.yourId) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath();
-    ctx.arc(px, py, r * 1.25, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-}
+        const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H));
+        g.addColorStop(0, "rgba(80,120,220,0.08)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-// ---------- Animation ----------
-function animTick(now) {
-  if (!app.animating) return;
-  const elapsed = now - app.animStart;
-  const t = Math.min(1, elapsed / app.animDuration);
+        for (let y = 0; y < gsize; y++)
+          for (let x = 0; x < gsize; x++)
+            drawTile(x, y);
 
-  if (app.animPhase === "move" && t >= 1) {
-    app.animPhase = "strike";
-    app.animStart = now;
-    app.animDuration = 900;
-  } else if (app.animPhase === "strike" && t >= 1) {
-    app.animPhase = "done";
-    app.animating = false;
-    draw();
-    return;
-  }
+        // Draw item drops on the board
+        drawItemDrops();
 
-  draw();
-  if (app.animating) requestAnimationFrame(animTick);
-}
+        // highlight valid targets for pending action
+        if (!app.animating && app.state.phase === "choosing") {
+          const you = app.state.players.find(p => p.id === app.yourId);
+          if (you && you.alive && !you.locked && app.pending) {
+            drawValidTargets(you, app.pending);
+          }
+          if (app.pending && Number.isInteger(app.pending.x) && Number.isInteger(app.pending.y)) {
+            const colors = pendingColor(app.pending.kind);
+            drawTileHighlight(app.pending.x, app.pending.y, colors.fill, colors.edge);
+          }
+          // Highlight swap target player's tile
+          if (app.pending && app.pending.kind === "swap" && app.pending.targetId) {
+            const swapTarget = app.state.players.find(q => q.id === app.pending.targetId);
+            if (swapTarget && swapTarget.alive) {
+              drawTileHighlight(swapTarget.pos.x, swapTarget.pos.y, "rgba(199,125,255,0.40)", "#c77dff");
+            }
+          }
+          if (app.pending && (app.pending.kind === "bomb")) {
+            if (you) drawBombPreview(you.pos);
+          }
+          if (app.pending && app.pending.kind === "shield" && you) {
+            drawShieldPreview(you.pos);
+          }
+        }
 
-function getInterpPositions() {
-  const out = {};
-  if (!app.animating || app.animPhase !== "move" || !app.lastReveal || !app.animPrePositions) {
-    if (app.state) for (const p of app.state.players) out[p.id] = { ...p.pos };
-    return out;
-  }
-  const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
-  const e = easeOutCubic(t);
-  for (const p of app.state.players) {
-    const from = app.animPrePositions[p.id] || p.pos;
-    const to = p.pos;
-    out[p.id] = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
-  }
-  return out;
-}
+        // Draw players
+        const interpPositions = getInterpPositions();
+        for (const p of app.state.players) {
+          if (!p.alive && !isDyingPlayer(p.id)) continue;
+          const pos = interpPositions[p.id] || p.pos;
+          const alpha = getPlayerAlpha(p.id);
+          drawPlayer(p, pos.x, pos.y, alpha);
+        }
 
-function isDyingPlayer(id) {
-  if (!app.animating || !app.lastReveal) return false;
-  return (app.lastReveal.deaths || []).includes(id);
-}
+        // Animations
+        if (app.animating && app.lastReveal) {
+          drawReveal();
+        }
+      }
 
-function getPlayerAlpha(id) {
-  if (!app.animating) return 1;
-  if (!app.lastReveal) return 1;
-  if (!(app.lastReveal.deaths || []).includes(id)) return 1;
-  if (app.animPhase !== "strike") return 1;
-  const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
-  return Math.max(0, 1 - Math.max(0, (t - 0.3) / 0.7));
-}
+      function pendingColor(kind) {
+        if (kind === "move" || kind === "teleport" || kind === "dash")
+          return { fill: "rgba(76,201,240,0.30)", edge: "#4cc9f0" };
+        if (kind === "attack" || kind === "sniper" || kind === "bomb")
+          return { fill: "rgba(255,77,109,0.30)", edge: "#ff4d6d" };
+        return { fill: "rgba(199,125,255,0.30)", edge: "#c77dff" };
+      }
 
-function drawReveal() {
-  const r = app.lastReveal;
-  if (!r) return;
-  const interp = getInterpPositions();
+      function drawValidTargets(player, pending) {
+        const gsize = app.state.boardSize;
+        const k = pending.kind;
+        const p = player.pos;
+        const tiles = [];
+        if (k === "move" || k === "attack") {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = p.x + dx, ny = p.y + dy;
+            if (nx >= 0 && ny >= 0 && nx < gsize && ny < gsize) {
+              if (k === "move") {
+                const occ = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === nx && q.pos.y === ny);
+                if (!occ) tiles.push({ x: nx, y: ny });
+              } else {
+                tiles.push({ x: nx, y: ny });
+              }
+            }
+          }
+        } else if (k === "teleport") {
+          for (let y = 0; y < gsize; y++) for (let x = 0; x < gsize; x++) {
+            if (x === p.x && y === p.y) continue;
+            const occ = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === x && q.pos.y === y);
+            if (!occ) tiles.push({ x, y });
+          }
+        } else if (k === "sniper") {
+          for (let y = 0; y < gsize; y++) for (let x = 0; x < gsize; x++) {
+            if (x === p.x && y === p.y) continue;
+            if (x === p.x || y === p.y) tiles.push({ x, y });
+          }
+        } else if (k === "dash") {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            for (let d = 1; d <= 3; d++) {
+              const nx = p.x + dx * d, ny = p.y + dy * d;
+              if (nx < 0 || ny < 0 || nx >= gsize || ny >= gsize) break;
+              const blocked = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === nx && q.pos.y === ny);
+              if (blocked) break;
+              tiles.push({ x: nx, y: ny });
+            }
+          }
+        } else if (k === "charge") {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            for (let d = 1; d <= 3; d++) {
+              const nx = p.x + dx * d, ny = p.y + dy * d;
+              if (nx < 0 || ny < 0 || nx >= gsize || ny >= gsize) break;
+              const occ = app.state.players.some(q => q.alive && q.id !== player.id && q.pos.x === nx && q.pos.y === ny);
+              if (occ) { tiles.push({ x: nx, y: ny }); break; } // can land on enemy (kills them), but path must be clear
+              tiles.push({ x: nx, y: ny });
+            }
+          }
+        } else if (k === "swap") {
+          // Highlight tiles occupied by other alive players
+          for (const q of app.state.players) {
+            if (q.alive && q.id !== player.id) tiles.push({ x: q.pos.x, y: q.pos.y });
+          }
+        }
+        const { fill, edge } = pendingColor(k);
+        for (const t of tiles) drawTileHighlight(t.x, t.y, fill, "rgba(255,255,255,0.0)", 0.5);
+        // subtle outline ring too
+        for (const t of tiles) {
+          const px = OX + t.x * TILE + 3, py = OY + t.y * TILE + 3;
+          roundRect(px, py, TILE - 6, TILE - 6, 10);
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
 
-  // During move phase: draw action arrows fading out
-  if (app.animPhase === "move") {
-    const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
-    const alpha = Math.max(0, 1 - easeOutCubic(t) * 0.6);
-    for (const [pid, act] of Object.entries(r.actions || {})) {
-      if (!act) continue;
-      const from = r.prePositions[pid];
-      if (!from) continue;
-      drawActionHint(pid, from, act, alpha);
-    }
-  }
+      function drawBombPreview(center) {
+        const gsize = app.state.boardSize;
+        const tiles = [
+          { x: center.x + 1, y: center.y }, { x: center.x - 1, y: center.y },
+          { x: center.x, y: center.y + 1 }, { x: center.x, y: center.y - 1 },
+        ].filter(t => t.x >= 0 && t.y >= 0 && t.x < gsize && t.y < gsize);
+        for (const t of tiles) drawTileHighlight(t.x, t.y, "rgba(255,77,109,0.30)", "#ff4d6d");
+      }
 
-  // During strike phase: explosions, sniper lines, bomb rings
-  if (app.animPhase === "strike") {
-    const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
+      function drawShieldPreview(center) {
+        const { px, py } = cellToPx(center.x, center.y);
+        ctx.save();
+        ctx.strokeStyle = "rgba(76,201,240,0.85)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(px, py, TILE * 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
 
-    // sniper beams
-    for (const atk of (r.attacks || [])) {
-      if (atk.kind !== "sniper") continue;
-      drawSniperBeam(atk.origin, atk.tiles[0], t);
-    }
-    // bomb shockwaves
-    for (const atk of (r.attacks || [])) {
-      if (atk.kind !== "bomb") continue;
-      drawBombRing(atk.origin, t);
-    }
-    // attack hits (all kinds)
-    for (const h of (r.hits || [])) drawHit(h, t);
-    // shield indicators for anyone hit + blocked
-    const shieldedIds = new Set((r.hits || []).filter(h => h.blocked).map(h => h.victim));
-    for (const sid of shieldedIds) {
-      const p = app.state.players.find(x => x.id === sid);
-      if (p) drawShieldPulse(p.pos, t);
-    }
-  }
-}
+      function drawItemDrops() {
+        const drops = app.state.itemDrops;
+        if (!drops || drops.length === 0) return;
+        const t = (performance.now() % 2000) / 2000;
+        const pulse = 0.5 + 0.3 * Math.sin(t * Math.PI * 2);
+        for (const d of drops) {
+          const { px, py } = cellToPx(d.x, d.y);
+          const def = ITEM_DEFS[d.kind];
+          if (!def) continue;
+          // Glow ring
+          ctx.save();
+          ctx.globalAlpha = pulse * 0.6;
+          const glow = ctx.createRadialGradient(px, py, TILE * 0.1, px, py, TILE * 0.4);
+          glow.addColorStop(0, "rgba(181, 255, 91, 0.5)");
+          glow.addColorStop(1, "rgba(181, 255, 91, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(px, py, TILE * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          // Diamond-shaped bg
+          ctx.save();
+          ctx.globalAlpha = 0.7;
+          ctx.fillStyle = "rgba(181, 255, 91, 0.15)";
+          ctx.strokeStyle = "rgba(181, 255, 91, 0.5)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          const r = TILE * 0.28;
+          ctx.moveTo(px, py - r);
+          ctx.lineTo(px + r, py);
+          ctx.lineTo(px, py + r);
+          ctx.lineTo(px - r, py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          // Icon
+          ctx.save();
+          ctx.globalAlpha = 0.95;
+          ctx.font = `${Math.round(TILE * 0.28)}px ui-sans-serif, system-ui`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(def.icon, px, py + 1);
+          ctx.restore();
+        }
+      }
 
-function drawActionHint(playerId, from, act, alpha) {
-  const a = cellToPx(from.x, from.y);
-  if (act.kind === "move" || act.kind === "teleport" || act.kind === "dash") {
-    const b = cellToPx(act.x, act.y);
-    drawArrow(a.px, a.py, b.px, b.py, "#4cc9f0", act.kind === "teleport", alpha);
-  } else if (act.kind === "attack" || act.kind === "sniper") {
-    const b = cellToPx(act.x, act.y);
-    drawArrow(a.px, a.py, b.px, b.py, "#ff4d6d", true, alpha);
-  } else if (act.kind === "bomb") {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = "#ff9f1c";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.arc(a.px, a.py, TILE * 0.6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  } else if (act.kind === "shield") {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = "#4cc9f0";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(a.px, a.py, TILE * 0.45, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-}
+      function drawTile(x, y) {
+        const px = OX + x * TILE;
+        const py = OY + y * TILE;
+        const pad = 3;
+        const r = 10;
+        const even = (x + y) % 2 === 0;
+        const base = even ? "#1b2236" : "#222a42";
+        roundRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2, r);
+        const tg = ctx.createLinearGradient(px, py, px, py + TILE);
+        tg.addColorStop(0, shade(base, 12));
+        tg.addColorStop(1, shade(base, -14));
+        ctx.fillStyle = tg;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.04)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
 
-function drawArrow(x1, y1, x2, y2, color, dashed, alpha=1) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = color;
-  ctx.setLineDash(dashed ? [8, 6] : []);
-  ctx.beginPath();
-  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.setLineDash([]);
-  const ang = Math.atan2(y2 - y1, x2 - x1);
-  const len = TILE * 0.2;
-  ctx.beginPath();
-  ctx.moveTo(x2, y2);
-  ctx.lineTo(x2 - Math.cos(ang - 0.5) * len, y2 - Math.sin(ang - 0.5) * len);
-  ctx.lineTo(x2 - Math.cos(ang + 0.5) * len, y2 - Math.sin(ang + 0.5) * len);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.restore();
-}
+      function drawTileHighlight(x, y, fill, edge, alpha = 1) {
+        const px = OX + x * TILE;
+        const py = OY + y * TILE;
+        const pad = 3;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        roundRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2, 10);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (edge && edge !== "rgba(255,255,255,0.0)") {
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
-function drawSniperBeam(from, to, t) {
-  const a = cellToPx(from.x, from.y);
-  const b = cellToPx(to.x, to.y);
-  const alpha = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 2;
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, alpha);
-  ctx.strokeStyle = "#ff4d6d";
-  ctx.lineWidth = 6;
-  ctx.shadowColor = "#ff4d6d";
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
-  ctx.restore();
-}
+      function drawPlayer(p, gx, gy, alphaOverride) {
+        const { px, py } = cellToPx(gx, gy);
+        const col = PALETTE[p.colorIdx] || PALETTE[0];
+        const r = TILE * 0.32;
+        const alpha = alphaOverride ?? 1;
 
-function drawBombRing(origin, t) {
-  const { px, py } = cellToPx(origin.x, origin.y);
-  const r = TILE * 1.5 * easeOutCubic(t);
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, 1 - t);
-  ctx.strokeStyle = "#ff9f1c";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(px, py, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
+        ctx.save();
+        ctx.globalAlpha = 0.45 * alpha;
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(px, py + r * 0.9, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
-function drawHit(h, t) {
-  const { px, py } = cellToPx(h.x, h.y);
-  const rMax = TILE * 0.8;
-  const r = rMax * easeOutCubic(t);
-  const alpha = Math.max(0, 1 - t);
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.strokeStyle = h.blocked ? "#4cc9f0" : "#ff4d6d";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(px, py, r, 0, Math.PI * 2);
-  ctx.stroke();
+        const glow = ctx.createRadialGradient(px, py, r * 0.2, px, py, r * 1.9);
+        glow.addColorStop(0, hexA(col.glow, 0.55 * alpha));
+        glow.addColorStop(1, hexA(col.glow, 0));
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(px, py, r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
 
-  if (t < 0.35) {
-    const flash = 1 - t / 0.35;
-    ctx.globalAlpha = flash * 0.6;
-    const fg = ctx.createRadialGradient(px, py, 2, px, py, TILE * 0.6);
-    fg.addColorStop(0, h.blocked ? "rgba(180,220,255,0.9)" : "rgba(255,180,200,0.9)");
-    fg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = fg;
-    ctx.fillRect(px - TILE, py - TILE, TILE * 2, TILE * 2);
-  }
+        const grd = ctx.createRadialGradient(px - r * 0.35, py - r * 0.4, r * 0.15, px, py, r);
+        grd.addColorStop(0, shade(col.color, 40));
+        grd.addColorStop(0.5, col.color);
+        grd.addColorStop(1, shade(col.color, -35));
+        ctx.fillStyle = grd;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
 
-  // spokes
-  ctx.globalAlpha = alpha * 0.9;
-  ctx.strokeStyle = h.blocked ? "#bbdcff" : "#ffd0d8";
-  ctx.lineWidth = 2;
-  for (let s = 0; s < 8; s++) {
-    const ang = (s / 8) * Math.PI * 2;
-    const r0 = r * 0.35, r1 = r * 1.05;
-    ctx.beginPath();
-    ctx.moveTo(px + Math.cos(ang) * r0, py + Math.sin(ang) * r0);
-    ctx.lineTo(px + Math.cos(ang) * r1, py + Math.sin(ang) * r1);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
+        ctx.strokeStyle = hexA("#ffffff", 0.25 * alpha);
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-function drawShieldPulse(pos, t) {
-  const { px, py } = cellToPx(pos.x, pos.y);
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, 1 - t);
-  ctx.strokeStyle = "#4cc9f0";
-  ctx.lineWidth = 2 + t * 3;
-  ctx.beginPath();
-  ctx.arc(px, py, TILE * 0.45 * (1 + t * 0.2), 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
+        ctx.fillStyle = hexA("#0a0d14", 0.75 * alpha);
+        ctx.font = `bold ${Math.round(r * 0.9)}px ui-sans-serif, system-ui`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.name[0] ? p.name[0].toUpperCase() : "?", px, py + 1);
 
-// ---------- Canvas input ----------
-canvas.addEventListener("click", (e) => {
-  if (!app.state || app.state.phase !== "choosing") return;
-  if (app.animating) return;
-  const you = app.state.players.find(p => p.id === app.yourId);
-  if (!you || !you.alive || you.locked) return;
-  if (!app.pending) { toast("Pick an action first."); return; }
-  const kind = app.pending.kind;
-  if (kind === "shield" || kind === "bomb") return; // no tile needed
-  const rect = canvas.getBoundingClientRect();
-  const c = pxToCell(e.clientX - rect.left, e.clientY - rect.top);
-  if (!c) return;
+        if (p.id === app.yourId) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.arc(px, py, r * 1.25, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
 
-  // Validate locally (server will re-check)
-  if (!isValidTarget(you, kind, c)) {
-    toast(invalidTargetMsg(kind));
-    return;
-  }
-  app.pending.x = c.x;
-  app.pending.y = c.y;
-  renderGame();
-  draw();
-});
+      // ---------- Animation ----------
+      function animTick(now) {
+        if (!app.animating) return;
+        const elapsed = now - app.animStart;
+        const t = Math.min(1, elapsed / app.animDuration);
 
-function isValidTarget(you, kind, c) {
-  const gsize = app.state.boardSize;
-  const p = you.pos;
-  if (c.x < 0 || c.y < 0 || c.x >= gsize || c.y >= gsize) return false;
-  const occupied = app.state.players.some(q => q.alive && q.id !== you.id && q.pos.x === c.x && q.pos.y === c.y);
-  if (kind === "move") {
-    if (Math.abs(c.x - p.x) + Math.abs(c.y - p.y) !== 1) return false;
-    return !occupied;
-  }
-  if (kind === "attack") {
-    return Math.abs(c.x - p.x) + Math.abs(c.y - p.y) === 1;
-  }
-  if (kind === "teleport") {
-    if (c.x === p.x && c.y === p.y) return false;
-    return !occupied;
-  }
-  if (kind === "sniper") {
-    if (c.x === p.x && c.y === p.y) return false;
-    return c.x === p.x || c.y === p.y;
-  }
-  if (kind === "dash") {
-    const dx = c.x - p.x, dy = c.y - p.y;
-    if (dx !== 0 && dy !== 0) return false;
-    const d = Math.abs(dx) + Math.abs(dy);
-    if (d < 1 || d > 3) return false;
-    const sx = Math.sign(dx), sy = Math.sign(dy);
-    for (let i = 1; i <= d; i++) {
-      const tx = p.x + sx * i, ty = p.y + sy * i;
-      if (app.state.players.some(q => q.alive && q.id !== you.id && q.pos.x === tx && q.pos.y === ty)) return false;
-    }
-    return true;
-  }
-  return false;
-}
+        if (app.animPhase === "move" && t >= 1) {
+          app.animPhase = "strike";
+          app.animStart = now;
+          app.animDuration = 1000;
+        } else if (app.animPhase === "strike" && t >= 1) {
+          app.animPhase = "done";
+          app.animating = false;
+          app.revealing = false;
+          renderGame();   // swap from reveal UI into the new round's choose UI
+          draw();
+          return;
+        }
 
-function invalidTargetMsg(kind) {
-  if (kind === "move") return "Move targets must be adjacent and empty.";
-  if (kind === "attack") return "Attack targets must be adjacent.";
-  if (kind === "teleport") return "Teleport to an empty tile.";
-  if (kind === "sniper") return "Sniper fires along your row or column.";
-  if (kind === "dash") return "Dash up to 3 tiles in a straight line.";
-  return "Invalid target.";
-}
+        draw();
+        if (app.animating) requestAnimationFrame(animTick);
+      }
 
-// ---------- Helpers ----------
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y,     x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x,     y + h, r);
-  ctx.arcTo(x,     y + h, x,     y,     r);
-  ctx.arcTo(x,     y,     x + w, y,     r);
-  ctx.closePath();
-}
-function hexA(hex, a) {
-  const { r, g, b } = hexRgb(hex);
-  return `rgba(${r},${g},${b},${a})`;
-}
-function hexRgb(hex) {
-  const h = hex.replace("#", "");
-  const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-function shade(hex, amt) {
-  const { r, g, b } = hexRgb(hex);
-  const c = v => Math.max(0, Math.min(255, v));
-  return `rgb(${c(r+amt)},${c(g+amt)},${c(b+amt)})`;
-}
-function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-}
+      function getInterpPositions() {
+        const out = {};
+        if (!app.animating || app.animPhase !== "move" || !app.lastReveal || !app.animPrePositions) {
+          if (app.state) for (const p of app.state.players) out[p.id] = { ...p.pos };
+          return out;
+        }
+        const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
+        const e = easeOutCubic(t);
+        for (const p of app.state.players) {
+          const from = app.animPrePositions[p.id] || p.pos;
+          const to = p.pos;
+          out[p.id] = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+        }
+        return out;
+      }
 
-// ---------- Init ----------
-(function init() {
-  const saved = localStorage.getItem("drift_name") || "";
-  $("homeName").value = saved;
-  $("joinName").value = saved;
-  const params = new URLSearchParams(location.search);
-  const roomParam = params.get("room");
-  if (roomParam) $("joinCode").value = roomParam.toUpperCase().slice(0, 4);
+      function isDyingPlayer(id) {
+        if (!app.animating || !app.lastReveal) return false;
+        return (app.lastReveal.deaths || []).includes(id);
+      }
 
-  connect();
-  // keep alive
-  setInterval(() => { if (app.ws && app.ws.readyState === 1) send({ type: "ping" }); }, 25000);
-})();
+      function getPlayerAlpha(id) {
+        if (!app.animating) return 1;
+        if (!app.lastReveal) return 1;
+        if (!(app.lastReveal.deaths || []).includes(id)) return 1;
+        if (app.animPhase !== "strike") return 1;
+        const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
+        return Math.max(0, 1 - Math.max(0, (t - 0.3) / 0.7));
+      }
 
-})();
-</script>
+      function drawReveal() {
+        const r = app.lastReveal;
+        if (!r) return;
+        const interp = getInterpPositions();
+
+        // During move phase: draw action arrows fading out
+        if (app.animPhase === "move") {
+          const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
+          const alpha = Math.max(0, 1 - easeOutCubic(t) * 0.6);
+          for (const [pid, act] of Object.entries(r.actions || {})) {
+            if (!act) continue;
+            const from = r.prePositions[pid];
+            if (!from) continue;
+            drawActionHint(pid, from, act, alpha);
+          }
+        }
+
+        // During strike phase: explosions, sniper lines, bomb rings
+        if (app.animPhase === "strike") {
+          const t = Math.min(1, (performance.now() - app.animStart) / app.animDuration);
+
+          // sniper beams
+          for (const atk of (r.attacks || [])) {
+            if (atk.kind !== "sniper") continue;
+            drawSniperBeam(atk.origin, atk.tiles[0], t);
+          }
+          // bomb shockwaves
+          for (const atk of (r.attacks || [])) {
+            if (atk.kind !== "bomb") continue;
+            drawBombRing(atk.origin, t);
+          }
+          // attack hits (all kinds)
+          for (const h of (r.hits || [])) drawHit(h, t);
+          // shield indicators for anyone hit + blocked
+          const shieldedIds = new Set((r.hits || []).filter(h => h.blocked).map(h => h.victim));
+          for (const sid of shieldedIds) {
+            const p = app.state.players.find(x => x.id === sid);
+            if (p) drawShieldPulse(p.pos, t);
+          }
+        }
+      }
+
+      function drawActionHint(playerId, from, act, alpha) {
+        const a = cellToPx(from.x, from.y);
+        if (act.kind === "move" || act.kind === "teleport" || act.kind === "dash") {
+          const b = cellToPx(act.x, act.y);
+          drawArrow(a.px, a.py, b.px, b.py, "#4cc9f0", act.kind === "teleport", alpha);
+        } else if (act.kind === "attack" || act.kind === "sniper") {
+          const b = cellToPx(act.x, act.y);
+          drawArrow(a.px, a.py, b.px, b.py, "#ff4d6d", true, alpha);
+        } else if (act.kind === "charge") {
+          const b = cellToPx(act.x, act.y);
+          drawArrow(a.px, a.py, b.px, b.py, "#ff9f1c", false, alpha);
+        } else if (act.kind === "bomb") {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = "#ff9f1c";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(a.px, a.py, TILE * 0.6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        } else if (act.kind === "shield") {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = "#4cc9f0";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(a.px, a.py, TILE * 0.45, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (act.kind === "swap") {
+          const target = app.state.players.find(p => p.id === act.targetId);
+          if (target) {
+            const tPos = app.animPrePositions ? (app.animPrePositions[target.id] || target.pos) : target.pos;
+            const b = cellToPx(tPos.x, tPos.y);
+            drawArrow(a.px, a.py, b.px, b.py, "#c77dff", true, alpha);
+            drawArrow(b.px, b.py, a.px, a.py, "#c77dff", true, alpha);
+          }
+        }
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, dashed, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.setLineDash(dashed ? [8, 6] : []);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.setLineDash([]);
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const len = TILE * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - Math.cos(ang - 0.5) * len, y2 - Math.sin(ang - 0.5) * len);
+        ctx.lineTo(x2 - Math.cos(ang + 0.5) * len, y2 - Math.sin(ang + 0.5) * len);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSniperBeam(from, to, t) {
+        const a = cellToPx(from.x, from.y);
+        const b = cellToPx(to.x, to.y);
+        const alpha = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 2;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.strokeStyle = "#ff4d6d";
+        ctx.lineWidth = 6;
+        ctx.shadowColor = "#ff4d6d";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBombRing(origin, t) {
+        const { px, py } = cellToPx(origin.x, origin.y);
+        const r = TILE * 1.5 * easeOutCubic(t);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = "#ff9f1c";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawHit(h, t) {
+        const { px, py } = cellToPx(h.x, h.y);
+        const rMax = TILE * 0.8;
+        const r = rMax * easeOutCubic(t);
+        const alpha = Math.max(0, 1 - t);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = h.blocked ? "#4cc9f0" : "#ff4d6d";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (t < 0.35) {
+          const flash = 1 - t / 0.35;
+          ctx.globalAlpha = flash * 0.6;
+          const fg = ctx.createRadialGradient(px, py, 2, px, py, TILE * 0.6);
+          fg.addColorStop(0, h.blocked ? "rgba(180,220,255,0.9)" : "rgba(255,180,200,0.9)");
+          fg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = fg;
+          ctx.fillRect(px - TILE, py - TILE, TILE * 2, TILE * 2);
+        }
+
+        // spokes
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.strokeStyle = h.blocked ? "#bbdcff" : "#ffd0d8";
+        ctx.lineWidth = 2;
+        for (let s = 0; s < 8; s++) {
+          const ang = (s / 8) * Math.PI * 2;
+          const r0 = r * 0.35, r1 = r * 1.05;
+          ctx.beginPath();
+          ctx.moveTo(px + Math.cos(ang) * r0, py + Math.sin(ang) * r0);
+          ctx.lineTo(px + Math.cos(ang) * r1, py + Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawShieldPulse(pos, t) {
+        const { px, py } = cellToPx(pos.x, pos.y);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = "#4cc9f0";
+        ctx.lineWidth = 2 + t * 3;
+        ctx.beginPath();
+        ctx.arc(px, py, TILE * 0.45 * (1 + t * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // ---------- Canvas input ----------
+      canvas.addEventListener("click", (e) => {
+        if (!app.state || app.state.phase !== "choosing") return;
+        if (app.animating) return;
+        const you = app.state.players.find(p => p.id === app.yourId);
+        if (!you || !you.alive || you.locked) return;
+        if (!app.pending) { toast("Pick an action first."); return; }
+        const kind = app.pending.kind;
+        if (kind === "shield" || kind === "bomb" || kind === "mine") return; // no tile needed
+        const rect = canvas.getBoundingClientRect();
+        const c = pxToCell(e.clientX - rect.left, e.clientY - rect.top);
+        if (!c) return;
+
+        // Swap: find the player at the clicked tile and set targetId
+        if (kind === "swap") {
+          const target = app.state.players.find(q => q.alive && q.id !== you.id && q.pos.x === c.x && q.pos.y === c.y);
+          if (!target) { toast("Tap another player to swap with."); return; }
+          app.pending.targetId = target.id;
+          renderGame();
+          draw();
+          return;
+        }
+
+        // Validate locally (server will re-check)
+        if (!isValidTarget(you, kind, c)) {
+          toast(invalidTargetMsg(kind));
+          return;
+        }
+        app.pending.x = c.x;
+        app.pending.y = c.y;
+        renderGame();
+        draw();
+      });
+
+      function isValidTarget(you, kind, c) {
+        const gsize = app.state.boardSize;
+        const p = you.pos;
+        if (c.x < 0 || c.y < 0 || c.x >= gsize || c.y >= gsize) return false;
+        const occupied = app.state.players.some(q => q.alive && q.id !== you.id && q.pos.x === c.x && q.pos.y === c.y);
+        if (kind === "move") {
+          if (Math.abs(c.x - p.x) + Math.abs(c.y - p.y) !== 1) return false;
+          return !occupied;
+        }
+        if (kind === "attack") {
+          return Math.abs(c.x - p.x) + Math.abs(c.y - p.y) === 1;
+        }
+        if (kind === "teleport") {
+          if (c.x === p.x && c.y === p.y) return false;
+          return !occupied;
+        }
+        if (kind === "sniper") {
+          if (c.x === p.x && c.y === p.y) return false;
+          return c.x === p.x || c.y === p.y;
+        }
+        if (kind === "dash") {
+          const dx = c.x - p.x, dy = c.y - p.y;
+          if (dx !== 0 && dy !== 0) return false;
+          const d = Math.abs(dx) + Math.abs(dy);
+          if (d < 1 || d > 3) return false;
+          const sx = Math.sign(dx), sy = Math.sign(dy);
+          for (let i = 1; i <= d; i++) {
+            const tx = p.x + sx * i, ty = p.y + sy * i;
+            if (app.state.players.some(q => q.alive && q.id !== you.id && q.pos.x === tx && q.pos.y === ty)) return false;
+          }
+          return true;
+        }
+        if (kind === "charge") {
+          const dx = c.x - p.x, dy = c.y - p.y;
+          if (dx !== 0 && dy !== 0) return false;
+          const d = Math.abs(dx) + Math.abs(dy);
+          if (d < 1 || d > 3) return false;
+          const sx = Math.sign(dx), sy = Math.sign(dy);
+          // Intermediate tiles must be clear; destination can be an enemy
+          for (let i = 1; i < d; i++) {
+            const tx = p.x + sx * i, ty = p.y + sy * i;
+            if (app.state.players.some(q => q.alive && q.id !== you.id && q.pos.x === tx && q.pos.y === ty)) return false;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function invalidTargetMsg(kind) {
+        if (kind === "move") return "Move targets must be adjacent and empty.";
+        if (kind === "attack") return "Attack targets must be adjacent.";
+        if (kind === "teleport") return "Teleport to an empty tile.";
+        if (kind === "sniper") return "Sniper fires along your row or column.";
+        if (kind === "dash") return "Dash up to 3 tiles in a straight line.";
+        if (kind === "charge") return "Charge up to 3 tiles in a straight line.";
+        return "Invalid target.";
+      }
+
+      // ---------- Helpers ----------
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function hexA(hex, a) {
+        const { r, g, b } = hexRgb(hex);
+        return `rgba(${r},${g},${b},${a})`;
+      }
+      function hexRgb(hex) {
+        const h = hex.replace("#", "");
+        const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+      function shade(hex, amt) {
+        const { r, g, b } = hexRgb(hex);
+        const c = v => Math.max(0, Math.min(255, v));
+        return `rgb(${c(r + amt)},${c(g + amt)},${c(b + amt)})`;
+      }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      // ---------- Init ----------
+      (function init() {
+        const saved = localStorage.getItem("drift_name") || "";
+        $("homeName").value = saved;
+        $("joinName").value = saved;
+        const params = new URLSearchParams(location.search);
+        const roomParam = params.get("room");
+        if (roomParam) $("joinCode").value = roomParam.toUpperCase().slice(0, 4);
+
+        connect();
+        // keep alive
+        setInterval(() => { if (app.ws && app.ws.readyState === 1) send({ type: "ping" }); }, 25000);
+      })();
+
+    })();
+  </script>
 </body>
+
 </html>

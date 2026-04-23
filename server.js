@@ -28,8 +28,18 @@ const ITEMS = {
   shield:   { name: "Shield",   desc: "Block all incoming attacks this round" },
   bomb:     { name: "Bomb",     desc: "Hit all 4 adjacent tiles at once" },
   dash:     { name: "Dash",     desc: "Move 1-3 tiles in a straight line" },
+  swap:     { name: "Swap",     desc: "Swap positions with any alive player" },
+  mine:     { name: "Mine",     desc: "Drop a mine on your tile; kills anyone who walks onto it" },
+  charge:   { name: "Charge",   desc: "Dash 1-3 tiles and kill the enemy at the destination" },
 };
-const DEFAULT_INVENTORY = { teleport: 1, sniper: 1, shield: 1, bomb: 1, dash: 1 };
+const ALL_ITEM_KEYS = Object.keys(ITEMS);
+const DEFAULT_INVENTORY = { teleport: 1, sniper: 1, shield: 1, bomb: 1, dash: 1, swap: 1, mine: 1, charge: 1 };
+
+function itemBudget(playerCount) {
+  if (playerCount <= 2) return 8;
+  if (playerCount <= 4) return 5;
+  return 3;
+}
 
 // ---------- Utility ----------
 const rooms = new Map();
@@ -87,6 +97,8 @@ class Room {
     this.nextId = 1;
     this.lastActivity = Date.now();
     this.maxPlayers = MAX_PLAYERS;
+    this.mines = []; // persistent board hazards: { x, y, ownerId }
+    this.itemDrops = []; // { x, y, kind } — collectible items on the board
   }
 
   addPlayer(ws, name) {
@@ -104,12 +116,16 @@ class Room {
       alive: true,
       connected: true,
       items: { ...DEFAULT_INVENTORY },
+      selectedItems: null,  // item keys chosen in lobby draft
+      ready: false,
       lockedAction: null,
       shieldActive: false,
     };
     this.players.push(player);
     if (!this.hostId) this.hostId = id;
     this.lastActivity = Date.now();
+    // Invalidate selections when budget changes
+    this._refreshBudget();
     return { player };
   }
 
@@ -128,6 +144,17 @@ class Room {
       this.hostId = next ? next.id : null;
     }
     this.lastActivity = Date.now();
+    if (this.phase === "lobby") this._refreshBudget();
+  }
+
+  _refreshBudget() {
+    const budget = itemBudget(this.players.length);
+    for (const p of this.players) {
+      if (p.selectedItems && p.selectedItems.length !== budget) {
+        p.selectedItems = null;
+        p.ready = false;
+      }
+    }
   }
 
   activePlayers() { return this.players.filter(p => p.connected || this.phase !== "lobby"); }
@@ -136,12 +163,20 @@ class Room {
     const eligible = this.players.filter(p => p.connected);
     if (eligible.length < MIN_PLAYERS) return { error: "Need at least 2 players" };
     this.players = eligible; // drop any stragglers
+    const budget = itemBudget(this.players.length);
     this.boardSize = boardSizeFor(this.players.length);
     const starts = startingPositions(this.players.length, this.boardSize);
     this.players.forEach((p, i) => {
       p.pos = starts[i];
       p.alive = true;
-      p.items = { ...DEFAULT_INVENTORY };
+      // Build inventory from selected items (or default if not picked)
+      const inv = {};
+      for (const k of ALL_ITEM_KEYS) inv[k] = 0;
+      const sel = p.selectedItems && p.selectedItems.length === budget
+        ? p.selectedItems
+        : ALL_ITEM_KEYS.slice(0, budget); // fallback
+      for (const k of sel) if (ITEMS[k]) inv[k] = (inv[k] || 0) + 1;
+      p.items = inv;
       p.lockedAction = null;
       p.shieldActive = false;
     });
@@ -149,8 +184,52 @@ class Room {
     this.round = 1;
     this.winner = null;
     this.lastReveal = null;
+    this.mines = [];
+    this.itemDrops = [];
     this.lastActivity = Date.now();
     return { ok: true };
+  }
+
+  selectItems(playerId, items) {
+    if (this.phase !== "lobby") return { error: "Not in lobby" };
+    const p = this.players.find(x => x.id === playerId);
+    if (!p) return { error: "Not in room" };
+    if (!Array.isArray(items)) return { error: "Items must be an array" };
+    const budget = itemBudget(this.players.length);
+    if (items.length !== budget) return { error: `Select exactly ${budget} items` };
+    for (const k of items) if (!ITEMS[k]) return { error: `Unknown item: ${k}` };
+    p.selectedItems = items;
+    // Unready if they change items after readying
+    p.ready = false;
+    this.lastActivity = Date.now();
+    return { ok: true };
+  }
+
+  toggleReady(playerId) {
+    if (this.phase !== "lobby") return { error: "Not in lobby" };
+    const p = this.players.find(x => x.id === playerId);
+    if (!p) return { error: "Not in room" };
+    if (!p.ready) {
+      const budget = itemBudget(this.players.length);
+      if (!p.selectedItems || p.selectedItems.length !== budget) {
+        return { error: "Select your items first" };
+      }
+      p.ready = true;
+    } else {
+      p.ready = false;
+    }
+    this.lastActivity = Date.now();
+    return { ok: true };
+  }
+
+  checkAutoStart() {
+    if (this.phase !== "lobby") return false;
+    const connected = this.players.filter(p => p.connected);
+    if (connected.length < MIN_PLAYERS) return false;
+    if (connected.some(p => !p.ready)) return false;
+    // Everyone is ready — start!
+    const r = this.startMatch();
+    return !r.error;
   }
 
   rematch() {
@@ -161,8 +240,14 @@ class Room {
       this.phase = "lobby";
       return { error: "Need 2+ players to rematch" };
     }
+    // Return to lobby for re-drafting and ready-up
     this.phase = "lobby";
-    return this.startMatch();
+    for (const p of this.players) {
+      p.selectedItems = null;
+      p.ready = false;
+    }
+    this.lastActivity = Date.now();
+    return { ok: true };
   }
 
   validateAction(player, raw) {
@@ -171,20 +256,29 @@ class Room {
     const size = this.boardSize;
     const p = player.pos;
 
-    const allowedKinds = ["move", "attack", "teleport", "sniper", "shield", "bomb", "dash"];
+    const allowedKinds = ["move", "attack", "teleport", "sniper", "shield", "bomb", "dash", "swap", "mine", "charge"];
     if (!allowedKinds.includes(kind)) return { error: "Invalid action type" };
 
     if (ITEMS[kind]) {
       if (!player.items[kind] || player.items[kind] < 1) return { error: `No ${kind} available` };
     }
 
-    const needsTile = ["move", "attack", "teleport", "sniper", "dash"].includes(kind);
-    let x = 0, y = 0;
-    if (needsTile) {
-      x = Number(raw.x); y = Number(raw.y);
-      if (!Number.isInteger(x) || !Number.isInteger(y) || !inBounds(x, y, size)) {
-        return { error: "Target out of bounds" };
-      }
+    // Actions needing no tile
+    if (kind === "shield" || kind === "bomb" || kind === "mine") {
+      return { ok: true, action: { kind } };
+    }
+
+    // Swap uses a targetId rather than a tile
+    if (kind === "swap") {
+      const targetId = String(raw.targetId || "");
+      const target = this.players.find(q => q.id === targetId);
+      if (!target || !target.alive || target.id === player.id) return { error: "Invalid swap target" };
+      return { ok: true, action: { kind, targetId } };
+    }
+
+    const x = Number(raw.x), y = Number(raw.y);
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !inBounds(x, y, size)) {
+      return { error: "Target out of bounds" };
     }
 
     if (kind === "move" || kind === "attack") {
@@ -219,7 +313,20 @@ class Room {
       }
     }
 
-    // Build clean action
+    if (kind === "charge") {
+      const dx = x - p.x, dy = y - p.y;
+      if (dx !== 0 && dy !== 0) return { error: "Charge must be a straight line" };
+      const dist = Math.abs(dx) + Math.abs(dy);
+      if (dist < 1 || dist > 3) return { error: "Charge is 1 to 3 tiles" };
+      const stepX = Math.sign(dx), stepY = Math.sign(dy);
+      // Intermediate tiles must be clear (destination can be an enemy)
+      for (let i = 1; i < dist; i++) {
+        const tx = p.x + stepX * i, ty = p.y + stepY * i;
+        const blocker = this.players.some(q => q.alive && q.id !== player.id && q.pos.x === tx && q.pos.y === ty);
+        if (blocker) return { error: "Path is blocked" };
+      }
+    }
+
     return { ok: true, action: { kind, x, y } };
   }
 
@@ -255,59 +362,132 @@ class Room {
       p.shieldActive = p.alive && p.lockedAction && p.lockedAction.kind === "shield";
     });
 
-    // Desired destinations
-    const desired = {}; // id -> {x,y}
+    // Phase A: Swaps (atomic, before other movement)
+    const swapped = new Set();
+    const swapEvents = [];
     for (const p of this.players) {
-      if (!p.alive) { desired[p.id] = { ...p.pos }; continue; }
+      if (!p.alive || swapped.has(p.id)) continue;
       const a = p.lockedAction;
-      if (a && (a.kind === "move" || a.kind === "teleport" || a.kind === "dash")) {
+      if (!a || a.kind !== "swap") continue;
+      const t = this.players.find(q => q.id === a.targetId);
+      if (!t || !t.alive || swapped.has(t.id)) continue;
+      const pPos = { ...p.pos };
+      const tPos = { ...t.pos };
+      p.pos = tPos;
+      t.pos = pPos;
+      swapped.add(p.id);
+      swapped.add(t.id);
+      swapEvents.push({ by: p.id, target: t.id, fromA: pPos, fromB: tPos });
+    }
+
+    // Phase B: Desired destinations for non-swapped movers
+    const desired = {};
+    for (const p of this.players) {
+      if (!p.alive || swapped.has(p.id)) { desired[p.id] = { ...p.pos }; continue; }
+      const a = p.lockedAction;
+      if (a && (a.kind === "move" || a.kind === "teleport" || a.kind === "dash" || a.kind === "charge")) {
         desired[p.id] = { x: a.x, y: a.y };
       } else {
         desired[p.id] = { ...p.pos };
       }
     }
 
-    // Resolve movement collisions:
-    //   - If 2+ movers pick the same tile, all stay.
-    //   - If a mover targets a tile where a non-mover ends up, the mover stays.
-    const staticTiles = new Set();
+    // Phase C: Collision resolution (chargers can kill a lone stayer)
+    const contenders = {};
     for (const p of this.players) {
-      if (!p.alive) continue;
-      const d = desired[p.id];
-      if (d.x === p.pos.x && d.y === p.pos.y) staticTiles.add(`${p.pos.x},${p.pos.y}`);
-    }
-    const countByTile = {};
-    for (const p of this.players) {
-      if (!p.alive) continue;
+      if (!p.alive || swapped.has(p.id)) continue;
       const d = desired[p.id];
       if (d.x === p.pos.x && d.y === p.pos.y) continue;
       const k = `${d.x},${d.y}`;
-      countByTile[k] = (countByTile[k] || 0) + 1;
+      (contenders[k] = contenders[k] || []).push(p.id);
     }
     const cancelled = new Set();
+    const chargeKills = []; // { by, victim, x, y, blocked }
     for (const p of this.players) {
-      if (!p.alive) continue;
+      if (!p.alive || swapped.has(p.id)) continue;
       const d = desired[p.id];
       if (d.x === p.pos.x && d.y === p.pos.y) continue;
       const k = `${d.x},${d.y}`;
-      if (staticTiles.has(k)) { cancelled.add(p.id); continue; }
-      if (countByTile[k] > 1) { cancelled.add(p.id); continue; }
+      const count = (contenders[k] || []).length;
+      const stayer = this.players.find(q => q.alive && !swapped.has(q.id) && q.id !== p.id &&
+        q.pos.x === d.x && q.pos.y === d.y &&
+        desired[q.id].x === q.pos.x && desired[q.id].y === q.pos.y);
+      const isCharger = p.lockedAction && p.lockedAction.kind === "charge";
+      if (stayer) {
+        if (isCharger && count === 1) {
+          // Lone charger vs a stayer: charge attempts kill
+          if (stayer.shieldActive) {
+            chargeKills.push({ by: p.id, victim: stayer.id, x: d.x, y: d.y, blocked: true });
+            cancelled.add(p.id); // charger bounces off the shield
+          } else {
+            chargeKills.push({ by: p.id, victim: stayer.id, x: d.x, y: d.y, blocked: false });
+          }
+        } else {
+          cancelled.add(p.id);
+        }
+      } else if (count > 1) {
+        cancelled.add(p.id);
+      }
     }
 
-    // Apply moves
+    // Apply charge kills (victim dies, frees tile for charger)
+    for (const k of chargeKills) {
+      if (k.blocked) continue;
+      const v = this.players.find(x => x.id === k.victim);
+      if (v) v.alive = false;
+    }
+
+    // Apply movements
     const moves = [];
     for (const p of this.players) {
-      if (!p.alive) { moves.push({ id: p.id, from: { ...p.pos }, to: { ...p.pos }, cancelled: false }); continue; }
-      const from = { ...p.pos };
-      let to = desired[p.id];
-      let wasCancelled = cancelled.has(p.id);
-      if (wasCancelled) to = { ...p.pos };
-      p.pos = { ...to };
-      moves.push({ id: p.id, from, to: { ...to }, cancelled: wasCancelled });
+      const from = prePositions[p.id];
+      if (swapped.has(p.id)) {
+        moves.push({ id: p.id, from, to: { ...p.pos }, cancelled: false, swap: true });
+        continue;
+      }
+      if (!p.alive) {
+        moves.push({ id: p.id, from, to: { ...p.pos }, cancelled: false });
+        continue;
+      }
+      const wasCancelled = cancelled.has(p.id);
+      if (!wasCancelled) p.pos = { ...desired[p.id] };
+      moves.push({ id: p.id, from, to: { ...p.pos }, cancelled: wasCancelled });
     }
 
-    // Attacks (use post-move positions)
-    const attackInfo = []; // { by, kind, tiles: [{x,y}] }
+    // Phase D: Drop new mines at pre-movement positions (the tile the player was standing on)
+    const mineDrops = [];
+    for (const p of this.players) {
+      if (!p.alive) continue;
+      const a = p.lockedAction;
+      if (a && a.kind === "mine") {
+        const orig = prePositions[p.id];
+        const m = { x: orig.x, y: orig.y, ownerId: p.id };
+        this.mines.push(m);
+        mineDrops.push(m);
+      }
+    }
+
+    // Phase E: Mine triggers (anyone who moved onto a mine tile dies unless shielded)
+    const mineTriggers = [];
+    for (const p of this.players) {
+      if (!p.alive) continue;
+      const from = prePositions[p.id];
+      const moved = from.x !== p.pos.x || from.y !== p.pos.y;
+      if (!moved) continue;
+      const mineIdx = this.mines.findIndex(m => m.x === p.pos.x && m.y === p.pos.y);
+      if (mineIdx < 0) continue;
+      const mine = this.mines[mineIdx];
+      this.mines.splice(mineIdx, 1);
+      if (p.shieldActive) {
+        mineTriggers.push({ mine, victim: p.id, x: p.pos.x, y: p.pos.y, blocked: true });
+      } else {
+        p.alive = false;
+        mineTriggers.push({ mine, victim: p.id, x: p.pos.x, y: p.pos.y, blocked: false });
+      }
+    }
+
+    // Phase F: Attacks
+    const attackInfo = [];
     for (const p of this.players) {
       if (!p.alive) continue;
       const a = p.lockedAction;
@@ -323,8 +503,7 @@ class Room {
       }
     }
 
-    // Determine hits
-    const hits = []; // { by, victim, x, y, blocked, kind }
+    const hits = [];
     for (const atk of attackInfo) {
       for (const t of atk.tiles) {
         for (const q of this.players) {
@@ -337,44 +516,86 @@ class Room {
       }
     }
 
-    // Apply deaths
-    const killed = new Set();
-    for (const h of hits) if (!h.blocked) killed.add(h.victim);
-    const deaths = [];
-    for (const id of killed) {
+    const killedByAttack = new Set();
+    for (const h of hits) if (!h.blocked) killedByAttack.add(h.victim);
+    for (const id of killedByAttack) {
       const q = this.players.find(x => x.id === id);
-      if (q && q.alive) { q.alive = false; deaths.push(id); }
+      if (q && q.alive) q.alive = false;
     }
 
-    // Consume items
+    // Compose deaths list (dedupe, preserve order)
+    const deaths = [];
+    const pushDeath = (id) => { if (!deaths.includes(id)) deaths.push(id); };
+    for (const k of chargeKills) if (!k.blocked) pushDeath(k.victim);
+    for (const m of mineTriggers) if (!m.blocked) pushDeath(m.victim);
+    for (const id of killedByAttack) pushDeath(id);
+
+    // Consume items (from lockedAction)
     for (const p of this.players) {
       const a = p.lockedAction;
       if (!a) continue;
       if (ITEMS[a.kind] && p.items[a.kind] > 0) p.items[a.kind] -= 1;
     }
 
-    // Record reveal
+    // Phase G: Item pickups — alive players who moved onto an item drop collect it
+    const itemPickups = [];
+    for (const p of this.players) {
+      if (!p.alive) continue;
+      const dropIdx = this.itemDrops.findIndex(d => d.x === p.pos.x && d.y === p.pos.y);
+      if (dropIdx < 0) continue;
+      const drop = this.itemDrops[dropIdx];
+      this.itemDrops.splice(dropIdx, 1);
+      p.items[drop.kind] = (p.items[drop.kind] || 0) + 1;
+      itemPickups.push({ playerId: p.id, kind: drop.kind, x: drop.x, y: drop.y });
+    }
+
+    // Phase H: Random item spawn (30% chance per round)
+    const newDrops = [];
+    if (Math.random() < 0.30) {
+      // Find empty tiles (no player, no mine, no existing drop)
+      const occupied = new Set();
+      for (const p of this.players) if (p.alive) occupied.add(`${p.pos.x},${p.pos.y}`);
+      for (const m of this.mines) occupied.add(`${m.x},${m.y}`);
+      for (const d of this.itemDrops) occupied.add(`${d.x},${d.y}`);
+      const empty = [];
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++)
+          if (!occupied.has(`${x},${y}`)) empty.push({ x, y });
+      if (empty.length > 0) {
+        const tile = empty[Math.floor(Math.random() * empty.length)];
+        const kind = ALL_ITEM_KEYS[Math.floor(Math.random() * ALL_ITEM_KEYS.length)];
+        const drop = { x: tile.x, y: tile.y, kind };
+        this.itemDrops.push(drop);
+        newDrops.push(drop);
+      }
+    }
+
     this.lastReveal = {
       round: this.round,
       prePositions,
       actions: Object.fromEntries(this.players.map(p => [p.id, p.lockedAction])),
       moves,
+      swaps: swapEvents,
       attacks: attackInfo,
       hits,
       deaths,
+      chargeKills,
+      mineTriggers,
+      mineDrops,
+      mines: this.mines.map(m => ({ ...m })),
+      itemPickups,
+      newDrops,
+      itemDrops: this.itemDrops.map(d => ({ ...d })),
     };
 
-    // Clear locks
     this.players.forEach(p => { p.lockedAction = null; p.shieldActive = false; });
 
-    // Check end
     const alive = this.players.filter(p => p.alive);
     if (alive.length <= 1) {
       this.phase = "gameover";
       this.winner = alive.length === 1 ? alive[0].id : null;
     } else {
       this.round += 1;
-      // stay in "choosing" phase
     }
     this.lastActivity = Date.now();
   }
@@ -388,6 +609,9 @@ class Room {
       round: this.round,
       maxPlayers: this.maxPlayers,
       winner: this.winner,
+      mines: this.mines.map(m => ({ x: m.x, y: m.y, ownerId: m.ownerId })),
+      itemDrops: this.itemDrops.map(d => ({ x: d.x, y: d.y, kind: d.kind })),
+      itemBudget: itemBudget(this.players.length),
       players: this.players.map(p => ({
         id: p.id,
         name: p.name,
@@ -396,6 +620,8 @@ class Room {
         alive: p.alive,
         connected: p.connected,
         items: p.items,
+        selectedItems: p.selectedItems,
+        ready: p.ready,
         locked: !!p.lockedAction,
       })),
     };
@@ -457,14 +683,15 @@ wss.on("connection", (ws) => {
 
 function handleMessage(ws, msg) {
   switch (msg.type) {
-    case "create":   return onCreate(ws, msg);
-    case "join":     return onJoin(ws, msg);
-    case "leave":    return onLeave(ws);
-    case "start":    return onStart(ws);
-    case "action":   return onAction(ws, msg);
-    case "unlock":   return onUnlock(ws);
-    case "rematch":  return onRematch(ws);
-    case "ping":     return send(ws, { type: "pong" });
+    case "create":       return onCreate(ws, msg);
+    case "join":         return onJoin(ws, msg);
+    case "leave":        return onLeave(ws);
+    case "ready":        return onReady(ws);
+    case "selectItems":  return onSelectItems(ws, msg);
+    case "action":       return onAction(ws, msg);
+    case "unlock":       return onUnlock(ws);
+    case "rematch":      return onRematch(ws);
+    case "ping":         return send(ws, { type: "pong" });
     default: send(ws, { type: "error", message: "Unknown message" });
   }
 }
@@ -513,11 +740,22 @@ function onLeave(ws) {
   send(ws, { type: "left" });
 }
 
-function onStart(ws) {
+function onReady(ws) {
   const room = rooms.get(ws.roomCode);
   if (!room) return send(ws, { type: "error", message: "No room" });
-  if (room.hostId !== ws.playerId) return send(ws, { type: "error", message: "Only the host can start" });
-  const r = room.startMatch();
+  const r = room.toggleReady(ws.playerId);
+  if (r.error) return send(ws, { type: "error", message: r.error });
+  if (room.checkAutoStart()) {
+    broadcastState(room);
+  } else {
+    broadcastState(room);
+  }
+}
+
+function onSelectItems(ws, msg) {
+  const room = rooms.get(ws.roomCode);
+  if (!room) return send(ws, { type: "error", message: "No room" });
+  const r = room.selectItems(ws.playerId, msg.items);
   if (r.error) return send(ws, { type: "error", message: r.error });
   broadcastState(room);
 }
@@ -525,11 +763,11 @@ function onStart(ws) {
 function onAction(ws, msg) {
   const room = rooms.get(ws.roomCode);
   if (!room) return;
+  const prevRound = room.round;
   const result = room.submitAction(ws.playerId, msg);
   if (result.error) return send(ws, { type: "error", message: result.error });
-  if (room.lastReveal && room.phase !== "choosing") {
-    broadcastRound(room);
-  } else if (room.lastReveal) {
+  // Only broadcast round reveal if resolveRound() actually ran
+  if (room.round !== prevRound || room.phase === "gameover") {
     broadcastRound(room);
   } else {
     broadcastState(room);
